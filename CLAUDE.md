@@ -1,0 +1,58 @@
+# CLAUDE.md — Arki frontend (Next.js)
+
+Rules for Claude (and humans) working in this repository. Read this first, then `docs/architecture.md`.
+
+## What this is
+
+The public website of Arki Environmental Services PLC, built with Next.js 16 (App Router), React 19,
+TypeScript and Tailwind 4, exported as static HTML (`output: "export"`). The API is a separate repo
+(`arki-backend`, FastAPI); this repo only presents data and calls that API over HTTP.
+
+Today the whole site is one page: `app/page.tsx` → `components/arki-site.tsx` (+ `arki-site.css`), with
+sections `#top` (hero), `#services`, `#about`, `#how`, `#gallery`, `#contact`.
+
+## Hard rules
+
+1. **The website stays as it is** unless a change is asked for. Do not restyle, reorder sections or rewrite
+   copy on your own initiative.
+2. **No business logic here.** Pricing, permissions, validation that matters, notifications and AI calls belong
+   to the backend. The frontend calls `/api/v1/...` and renders the result.
+3. **Never trust the UI for security.** Hide menus/buttons with `GET /api/v1/me/permissions`, but the API
+   re-checks every call. Never put secrets or API keys in frontend code or `NEXT_PUBLIC_*` variables.
+4. **Auth tokens live in httpOnly cookies** (`arkiAccessToken`, `arkiRefreshToken`) set by the backend.
+   Do not store tokens in `localStorage`.
+5. **API calls go through one client** (`lib/api.ts`, generated from the backend OpenAPI spec when the portal
+   is built). No scattered `fetch` URLs.
+6. **Static export constraint:** while `output: "export"` is on, no server actions, no `app/api` routes and no
+   runtime server features. Switching to server rendering (for the portal/admin) is a deliberate decision —
+   update `docs/architecture.md` when it happens.
+7. **Bilingual:** user-facing text must be ready for English and Amharic (`lib/translations.ts` today,
+   `next-intl` when the portal is built).
+8. **Accessibility and performance:** WCAG 2.1 AA, images in `public/` as WebP where possible with `alt` text,
+   LCP < 2.5 s on 4G.
+9. **Keep docs in sync:** a new page, route group or API integration updates `docs/architecture.md`.
+
+## Conventions
+
+- TypeScript strict; components in PascalCase files under `components/`; shadcn/ui primitives in `components/ui/`.
+- Path alias `@/` = repo root.
+- Contact form: `formEndpoint` in `components/arki-site.tsx`. Empty = opens the visitor's email app; set it to
+  `https://<api-host>/api/v1/public/contact` to use the backend (body: `name, email, phone, subject, message`).
+- Legacy components (`about.tsx`, `header.tsx`, `hero.tsx`, `services.tsx`, `contact.tsx`, `footer.tsx`,
+  `how-it-works.tsx`, `why-choose-us.tsx`, `theme-provider.tsx`) are **not used** by the current page. Do not edit
+  them to change the site; remove them only when asked.
+
+## Commands
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # static site in out/
+npm run lint
+```
+
+## Before you finish a change
+
+- `npm run build` and `npm run lint` pass.
+- Check the page at mobile width (375 px) and desktop.
+- Docs updated if structure or API usage changed.

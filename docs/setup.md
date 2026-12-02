@@ -1,0 +1,36 @@
+# Frontend setup and next steps
+
+## Run the website
+
+```bash
+git clone https://github.com/danaithishe16/arki-frontend.git
+cd arki-frontend
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # static output in out/ — upload out/ to any static host
+```
+
+The repo has both `package-lock.json` and `pnpm-lock.yaml`; use **npm** (and delete `pnpm-lock.yaml` when
+convenient) so installs are reproducible.
+
+## Connect the contact form to the backend
+
+1. Run or deploy `arki-backend`; add the website origin to its `CORS_ORIGINS`.
+2. In `components/arki-site.tsx` set
+   `const formEndpoint = "https://<api-host>/api/v1/public/contact";`
+3. `npm run build` and redeploy.
+
+## Build the rest (portal, admin, field app)
+
+| # | Step | Done when |
+| --- | --- | --- |
+| 1 | Decide hosting with server rendering (Node server or Vercel); remove `output: "export"` | `npm run build && npm start` serves the site |
+| 2 | Move the current page into `app/[locale]/(public)/page.tsx`; add `next-intl` with `en`/`am` | `/en` and `/am` both render |
+| 3 | Generate `lib/api.ts` from the backend OpenAPI (`/api/v1/openapi.json`) with `openapi-typescript` | Typed client compiles |
+| 4 | Auth pages (login, OTP, forgot/reset password) + `middleware.ts` protection | Login sets cookies; protected routes redirect |
+| 5 | Admin shell: layout, sidebar from `GET /me/permissions`, users & roles screens | Super admin can create a role and user |
+| 6 | Customer portal: requests, assets, documents, invoices, profile | Customer sees own records by fiscal year |
+| 7 | Booking: dynamic form renderer from the service's JSON schema | Website booking creates a request |
+| 8 | CMS admin + public pages from CMS blocks | Editing a page in admin changes the site |
+| 9 | Field PWA (offline cache, photos, checklist, signature) | Technician completes a job offline, syncs later |
+| 10 | AI chat widget (public + portal) | Answers stream with sources |

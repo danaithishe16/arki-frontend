@@ -61,9 +61,29 @@ messages/en.json, am.json
 | Data fetching | TanStack Query on the client; server components for public CMS pages |
 | Forms | React Hook Form + Zod; service forms rendered from the backend's JSON form schema |
 | Tables | TanStack Table |
-| Auth | Backend sets httpOnly cookies; `middleware.ts` redirects unauthenticated users; menus from `GET /me/permissions` |
+| Auth | Backend sets httpOnly cookies; `middleware.ts` redirects unauthenticated users; menus from `GET /me/permissions` (see "Auth contract" below) |
 | i18n | `next-intl`, English and Amharic |
 | AI chat | Chat widget streaming from `POST /api/v1/ai/chat` (SSE) |
 | CMS | Each CMS section type maps to one React component in `components/cms-blocks/` |
 
-The API contract is in the backend repo: `docs/api.md`.
+## Auth contract (backend identity module is live)
+
+The backend's login, sessions, roles and permissions are built. The full rules are in the backend repo,
+`docs/identity.md` (section 13, "Frontend integration checklist"). In short:
+
+| Step | Frontend does |
+| --- | --- |
+| Every API call | `fetch(url, { credentials: "include" })`. Send `X-Client-Type: admin`, `portal` or `field` |
+| Login | `POST /api/v1/public/auth/login {login, password, remember_device}` |
+| After login | If `password_change_required`, show the change-password page (`POST /api/v1/me/security/password/change`). Otherwise go to `user.roles[0].redirect_url`, or the dashboard |
+| Menus | Show or hide by `user.permissions` (keys like `arki.identity.user.read`). The API re-checks every call |
+| On `401` | Call `POST /api/v1/public/auth/refresh` once, then retry. If that also returns `401`, go to login |
+| Logout | `POST /api/v1/public/auth/logout` |
+| Errors | Read `code` from `{code, message, details}`: `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` (`details.locked_until`), `PERMISSION_DENIED`, `VALIDATION_ERROR` (`details.errors[].field`), and so on |
+
+Tokens are httpOnly cookies, so JavaScript never reads or stores them.
+- **Development:** the backend must run with `COOKIE_SECURE=false` and list `http://localhost:3000` in `CORS_ORIGINS`.
+- **Production:** the API and the website should share a parent domain (for example `api.arki…` and `www.arki…`),
+  because the cookies are `SameSite=Lax`.
+
+The full API contract is in the backend repo: `docs/api.md`.

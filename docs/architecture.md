@@ -87,3 +87,27 @@ Tokens are httpOnly cookies, so JavaScript never reads or stores them.
   because the cookies are `SameSite=Lax`.
 
 The full API contract is in the backend repo: `docs/api.md`.
+
+## Services contract (backend services module is live)
+
+The service list on the website is still the hard-coded `SERVICES` array in `components/arki-site.tsx`. The
+backend now serves the same content, so the switch is a data-source change, not a redesign:
+
+| Website field (`SERVICES`) | API field (`GET /api/v1/public/services`) |
+| --- | --- |
+| `title` | `name.en` (`name.am` for Amharic) |
+| `short` | `short_name` |
+| `subtitle` | `summary` |
+| `provides[]`, `benefits[]` | `provides[]`, `benefits[]` (each `{en, am}`) |
+| `iconPaths` | stays in the frontend, looked up by `code` |
+| `num` ("01") | position in the list (the API returns display order) |
+
+Codes: `cleaning-disinfection`, `water-quality`, `consultancy`, `facility-management`.
+
+- **Booking form renderer** (`components/forms/`): draw `form.fields` by `type` (`text`, `textarea`, `number`,
+  `select`, `multiselect`, `checkbox`, `date`, `phone`, `email`) using `label`, `help`, `required`, `min`, `max`,
+  `options`. Submit answers as `{key: value}` together with `form_version`. On `422 FORM_INVALID`, show each
+  `details.errors[].message` under the field with the same `key`.
+- **Prices:** `prices[].price_with_vat` is a decimal string in ETB. Format it; never do arithmetic with floats.
+
+Full format and rules: backend `docs/services.md`.

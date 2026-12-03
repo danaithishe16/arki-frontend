@@ -379,8 +379,8 @@ export const SECTIONS: SectionMeta[] = [
     anchor: "top",
     fields: [
       text("badge", "Small badge above the title", 120),
-      text("title_before", "Title — first part", 60, { required: true }),
-      text("title_highlight", "Title — coloured part", 60, { required: true }),
+      text("title_before", "Title — first part", 60),
+      text("title_highlight", "Title — coloured part", 60),
       text("title_after", "Title — last part", 60),
       area("description", "Text under the title", 500),
       text("primary_cta", "Main button", 40),
@@ -388,7 +388,7 @@ export const SECTIONS: SectionMeta[] = [
       { key: "image", label: "Photo", type: "image" },
       text("stat_value", "Badge number", 12),
       text("stat_label", "Badge label", 30),
-      text("chip_title", "Card on the photo — title", 60),
+      text("chip_title", "Card on the photo — title", 60, { required: true }),
       text("chip_text", "Card on the photo — text", 80),
     ],
   },
@@ -424,7 +424,7 @@ export const SECTIONS: SectionMeta[] = [
         fields: [text("name", "Value", 40, { required: true }), area("text", "What it means", 200, 2)],
       },
       text("eyebrow", "Story — small label", 60),
-      text("title_before", "Story title — first part", 60, { required: true }),
+      text("title_before", "Story title — first part", 60),
       text("title_highlight", "Story title — coloured part", 60),
       text("title_after", "Story title — last part", 60),
       {

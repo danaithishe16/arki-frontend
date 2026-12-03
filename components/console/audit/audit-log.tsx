@@ -38,7 +38,7 @@ const ENTITY_LABEL: Record<string, string> = {
   price_list: "Price list",
   cms_section: "Website section",
   cms_media: "Image",
-  form_submission: "Website message",
+  cms_message: "Website message",
 }
 
 export function entityLabel(entity: string): string {
@@ -58,8 +58,10 @@ function recordHref(log: AuditLog): string | null {
       return `/customers/view?id=${log.entity_id}`
     case "cms_section":
       return `/website?section=${log.entity_id}`
-    case "form_submission":
+    case "cms_message":
       return `/website/messages?open=${log.entity_id}`
+    case "cms_media":
+      return "/website/media"
     default:
       return null
   }

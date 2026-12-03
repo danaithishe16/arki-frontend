@@ -154,6 +154,46 @@ export interface Me {
   permissions: string[]
 }
 
+/** Backend UserOut (app/modules/identity/schemas.py): a staff or customer account. */
+export interface User {
+  id: string
+  first_name: string
+  last_name: string
+  email: string | null
+  phone: string | null
+  user_type: "staff" | "customer"
+  language: "en" | "am"
+  avatar_url: string | null
+  is_active: boolean
+  roles: RoleRef[]
+  must_change_password: boolean
+  last_login_at: string | null
+  created_at: string | null
+}
+
+/** Backend RoleOut. System roles cannot be renamed or deleted, and their permissions are managed by the backend. */
+export interface Role {
+  id: string
+  name: string
+  description: string | null
+  redirect_url: string | null
+  is_system: boolean
+  is_default: boolean
+  permission_keys: string[]
+  user_count: number
+  created_at: string | null
+}
+
+/** One entry of GET /permissions: key = arki.<module>.<resource>.<action>. */
+export interface Permission {
+  key: string
+  module: string
+  resource: string
+  action: string
+  description: string | null
+  is_deprecated: boolean
+}
+
 export interface LoginResponse {
   result: "success"
   password_change_required: boolean

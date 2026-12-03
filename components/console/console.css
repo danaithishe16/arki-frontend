@@ -2036,6 +2036,525 @@ select.ax-input.plain {
   }
 }
 
+/* ============================================================ USERS & ROLES */
+.ax-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ax-btn.sm.tall {
+  height: 44px;
+  flex: none;
+}
+.ax-input.plain.icon {
+  padding-left: 44px;
+}
+.ax-input.mono,
+.ax-secret code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+.ax-input:disabled {
+  background: var(--ax-mist);
+  color: var(--ax-muted);
+  cursor: not-allowed;
+}
+.ax-segment.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ax-notice.info {
+  background: rgba(17, 149, 178, 0.07);
+  border-color: rgba(17, 149, 178, 0.2);
+  color: #0d6a80;
+}
+.ax-btn.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.ax-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* people */
+.ax-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ax-avatar.off {
+  background: #b9c6ca;
+}
+.ax-avatar.lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 19px;
+  letter-spacing: 0;
+}
+.ax-you {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-family: var(--ax-body);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--ax-blue);
+  background: rgba(17, 149, 178, 0.1);
+}
+.ax-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax-chips.padded {
+  padding: 2px 22px 20px;
+}
+.ax-chip-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ax-ink-2);
+  background: var(--ax-mist);
+  white-space: nowrap;
+}
+.ax-chip-role svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ax-blue);
+}
+a.ax-chip-role:hover {
+  background: rgba(17, 149, 178, 0.1);
+}
+
+/* checkbox cards (roles in the user form and user page) */
+.ax-choice-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.ax-choice-list.padded {
+  padding: 2px 22px 20px;
+  margin: 0;
+}
+.ax-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ax-line-2);
+  background: var(--ax-paper);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.ax-choice:hover {
+  border-color: rgba(17, 149, 178, 0.4);
+}
+.ax-choice.on {
+  border-color: rgba(17, 149, 178, 0.55);
+  background: rgba(17, 149, 178, 0.05);
+}
+.ax-choice input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--ax-blue);
+  flex: none;
+}
+.ax-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ax-ink);
+}
+.ax-choice strong .ax-badge {
+  height: 19px;
+  font-size: 10px;
+}
+.ax-choice small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ax-muted);
+}
+
+/* temporary password box */
+.ax-secret {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--ax-paper);
+  border: 1px dashed rgba(17, 149, 178, 0.45);
+}
+.ax-secret-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ax-secret code {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ax-ink);
+  overflow-wrap: anywhere;
+}
+
+/* account actions on the user page */
+.ax-actions-list {
+  display: grid;
+  padding: 0 0 8px;
+}
+.ax-action-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 22px;
+  border: 0;
+  border-top: 1px solid var(--ax-line);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ax-ink-2);
+}
+.ax-action-row:hover:not(:disabled) {
+  background: #fafbf9;
+}
+.ax-action-row:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ax-action-row > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ax-blue);
+}
+.ax-action-row span {
+  flex: 1;
+  min-width: 0;
+}
+.ax-action-row strong {
+  display: block;
+  font-size: 14px;
+}
+.ax-action-row small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ax-muted);
+}
+.ax-action-row.danger,
+.ax-action-row.danger > svg {
+  color: var(--ax-danger);
+}
+
+/* role cards */
+.ax-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+.ax-role-card {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  color: inherit;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.ax-role-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ax-shadow);
+  border-color: rgba(17, 149, 178, 0.3);
+}
+.ax-role-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ax-role-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--ax-blue);
+  background: rgba(17, 149, 178, 0.1);
+}
+.ax-role-icon.system {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0b3540, #06222a);
+}
+.ax-role-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.ax-role-name {
+  margin: 4px 0 0;
+  font-family: var(--ax-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ax-ink);
+}
+.ax-role-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ax-muted);
+  min-height: 38px;
+}
+.ax-role-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ax-mist);
+  overflow: hidden;
+}
+.ax-role-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ax-accent);
+}
+.ax-role-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ax-muted);
+}
+.ax-role-foot b {
+  color: var(--ax-ink);
+}
+.ax-role-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ax-role-foot svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* permission editor */
+.ax-search.compact {
+  max-width: 180px;
+}
+.ax-search.compact input {
+  height: 34px;
+  font-size: 13px;
+}
+.ax-perms {
+  display: grid;
+  padding: 0 0 8px;
+}
+.ax-perm-group {
+  border-top: 1px solid var(--ax-line);
+  padding: 14px 22px 10px;
+}
+.ax-perm-group header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.ax-perm-group h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ax-blue);
+}
+.ax-perm-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ax-faint);
+  font-variant-numeric: tabular-nums;
+}
+.ax-perm-bulk {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.ax-perm-bulk button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ax-muted);
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.ax-perm-bulk button:hover {
+  background: var(--ax-mist);
+  color: var(--ax-ink);
+}
+.ax-perm-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+}
+.ax-perm-resource {
+  width: 150px;
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ax-ink-2);
+}
+.ax-perm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax-perm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ax-line-2);
+  background: var(--ax-paper);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ax-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.ax-perm:hover:not(:disabled) {
+  border-color: rgba(17, 149, 178, 0.5);
+  color: var(--ax-ink);
+}
+.ax-perm.on {
+  color: #ffffff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #1195b2, #0d7f98);
+}
+.ax-perm.on:hover:not(:disabled) {
+  color: #ffffff;
+}
+.ax-perm.changed {
+  box-shadow:
+    0 0 0 2px var(--ax-paper),
+    0 0 0 4px rgba(86, 185, 71, 0.65);
+}
+.ax-perm:disabled {
+  cursor: default;
+}
+.ax-perm.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ax-perm svg {
+  width: 12px;
+  height: 12px;
+}
+.ax-members {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.ax-members a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px;
+  border-top: 1px solid var(--ax-line);
+  color: inherit;
+}
+.ax-members a:hover {
+  background: #fafbf9;
+}
+.ax-members strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ax-ink);
+}
+.ax-members small {
+  display: block;
+  font-size: 12px;
+  color: var(--ax-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* sticky bar for unsaved permission changes */
+.ax-savebar {
+  position: sticky;
+  bottom: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 12px 14px 12px 20px;
+  border-radius: 16px;
+  color: #e8f4f6;
+  background: linear-gradient(135deg, #0b3540, #06222a);
+  box-shadow: var(--ax-shadow-lg);
+  font-size: 13.5px;
+  animation: ax-rise 0.25s ease both;
+}
+.ax-savebar b {
+  color: #ffffff;
+}
+.ax-savebar .ax-btn.ghost {
+  background: transparent;
+  color: #e8f4f6;
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+.ax-savebar .ax-btn:not(.ghost) {
+  background: var(--ax-accent);
+}
+
+@media (max-width: 640px) {
+  .ax-perm-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .ax-perm-resource {
+    width: auto;
+  }
+  .ax-search.compact {
+    max-width: 120px;
+  }
+  .ax-savebar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 /* ============================================================ RESPONSIVE */
 @media (max-width: 1180px) {
   .ax-grid.kpis {

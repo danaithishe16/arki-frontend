@@ -37,7 +37,7 @@ Another API address: set `NEXT_PUBLIC_API_URL` (for example in `.env.local`) to 
 | 2 | Move the current page into `app/[locale]/(public)/page.tsx`; add `next-intl` with `en`/`am` | `/en` and `/am` both render |
 | 3 | Generate `lib/api.ts` from the backend OpenAPI (`/api/v1/openapi.json`) with `openapi-typescript` | Typed client compiles |
 | 4 | Auth pages (login, OTP, forgot/reset password) + `middleware.ts` protection | Login sets cookies; protected routes redirect |
-| 5 | Admin shell: layout, sidebar from `GET /me/permissions`, users & roles screens | Super admin can create a role and user (shell, login, dashboard and customers done; users and roles next) |
+| 5 | Admin shell: layout, sidebar from `GET /me/permissions`, users & roles screens | Super admin can create a role and user (done: shell, login, dashboard, customers, users and roles) |
 | 6 | Customer portal: requests, assets, documents, invoices, profile | Customer sees own records by fiscal year |
 | 7 | Booking: dynamic form renderer from the service's JSON schema | Website booking creates a request |
 | 8 | CMS admin + public pages from CMS blocks | Editing a page in admin changes the site |

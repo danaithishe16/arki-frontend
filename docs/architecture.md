@@ -31,6 +31,10 @@ call the API from the browser with the httpOnly cookies.
 | `/dashboard` | `app/(console)/(app)/dashboard/page.tsx` → `components/console/dashboard.tsx` | Greeting hero, 4 KPI cards, latest customers, service catalogue, quick actions, recent activity |
 | `/customers` | `app/(console)/(app)/customers/page.tsx` → `components/console/customers/customer-list.tsx` | Status tabs, search, type filter, paged table, CSV export, "New customer" drawer (`?new=1`) |
 | `/customers/view?id=<uuid>` | `app/(console)/(app)/customers/view/page.tsx` → `components/console/customers/customer-detail.tsx` | Overview, notes, contacts (add, edit, make primary, remove), sites (add) with their assets (add) |
+| `/users` | `app/(console)/(app)/users/page.tsx` → `components/console/access/user-list.tsx` | Staff / Customers / All tabs, search, role and status filters, "New user" drawer (`?new=1`) |
+| `/users/view?id=<uuid>` | `app/(console)/(app)/users/view/page.tsx` → `components/console/access/user-detail.tsx` | Details, roles (tick and save), recent activity, account actions (activate/deactivate, reset password, sign out everywhere, delete) |
+| `/roles` | `app/(console)/(app)/roles/page.tsx` → `components/console/access/role-list.tsx` | Role cards with permission meter and people count, "New role" drawer |
+| `/roles/view?id=<uuid>` | `app/(console)/(app)/roles/view/page.tsx` → `components/console/access/role-detail.tsx` | Permission editor (module → resource → action switches, save bar), people with the role, edit, delete |
 
 ```
 app/(console)/layout.tsx        console.css + AuthProvider, noindex
@@ -43,12 +47,14 @@ components/console/
   nav.ts          one list drives the sidebar and the breadcrumbs (ready: true = page built)
   ui.tsx          shared blocks: PageHeader, Panel, Field, Drawer (portal to <body>), Pagination, Empty, Skel
   customers/      customer-list.tsx, customer-form.tsx (create/edit), customer-detail.tsx
+  access/         user-list, user-form, user-detail, role-list, role-form, role-detail
   brand-mark.tsx  logo tile + splash
   console.css     design system, every class prefixed ax-
 lib/api.ts        the only fetch wrapper: credentials, X-Client-Type, refresh-once on 401, ApiError
 lib/auth.tsx      AuthProvider / useAuth(): status, user, login, logout, can(permission)
 lib/use-api.ts    useApi(path, query) for one GET in a component; reload() after a save
 lib/customers.ts  labels and permission keys for the customer screens, cleanBody() ("" → null)
+lib/access.ts     identity permission keys, permission labels/grouping, password check, temporary passwords
 lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
 ```
 
@@ -81,6 +87,35 @@ Rules the screens follow:
 - **Errors:** `422 VALIDATION_ERROR` → each `details.errors[].field` message under its input (`fieldErrors()` in `lib/api.ts`).
 - **Session end:** a `401` that survives the refresh signs the user out locally; the guard sends them to
   `/login?next=<page with its query>`, and they come back to the same record after signing in.
+
+### Users & roles screens
+
+| Action | API call | Permission |
+| --- | --- | --- |
+| List users | `GET /users?q=&user_type=&is_active=&role_id=&page=&page_size=20` | `arki.identity.user.read` |
+| Create user (temporary password shown once) | `POST /users` with `password` and `role_ids` | `…user.create` |
+| Edit name, email, phone, language | `PUT /users/{id}` with only the changed fields | `…user.update` |
+| Activate / deactivate | `POST /users/{id}/activate`, `POST /users/{id}/deactivate` | `…user.update` |
+| Reset password | `POST /users/{id}/password/reset {new_password}` | `…user.update` |
+| Sign out everywhere | `POST /users/{id}/sessions/revoke` | `arki.identity.session.revoke` |
+| Delete | `DELETE /users/{id}` | `…user.delete` |
+| Change a user's roles | `PUT /users/{id}/roles {role_ids}` | `arki.identity.role-permission.assign` |
+| Recent activity | `GET /audit-logs?actor_id=` | `arki.identity.audit-log.read` |
+| List / create / edit / delete roles | `GET/POST /roles`, `PUT/DELETE /roles/{id}` | `arki.identity.role.{read,create,update,delete}` |
+| Permission catalogue | `GET /permissions` | `…role.read` |
+| Save a role's permissions | `POST /roles/{id}/permissions/assign {keys}` then `…/remove {keys}` | `…role-permission.assign` |
+
+Rules the screens follow:
+- **The backend decides.** The screens hide what the user cannot do, but every rule is enforced by the API too.
+- **No privilege escalation:** a permission the signed-in user does not hold is shown locked (cannot be ticked);
+  `403 PRIVILEGE_ESCALATION` is explained in plain words if it still happens.
+- **System roles** (Super Admin, Customer): name and permissions are read-only; they cannot be deleted. A role
+  with people in it cannot be deleted either (`409 ROLE_IN_USE`).
+- **Yourself:** you cannot deactivate or delete your own account (`409 CANNOT_CHANGE_SELF`); the last super admin
+  is protected (`409 LAST_SUPER_ADMIN`).
+- **Temporary passwords** are generated in the browser (`crypto.getRandomValues`), shown once, never stored; the
+  person must choose their own at the next sign-in (`must_change_password`).
+- **Phone numbers** are sent without spaces (`0911 22 33 44` → `0911223344`) to match the API pattern.
 
 **API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
 

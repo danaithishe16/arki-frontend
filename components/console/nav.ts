@@ -61,13 +61,13 @@ export const NAV: NavGroup[] = [
   {
     label: "Administration",
     items: [
-      { href: "/users", label: "Users", icon: UserCog, permission: "arki.identity.user.read", ready: false },
+      { href: "/users", label: "Users", icon: UserCog, permission: "arki.identity.user.read", ready: true },
       {
         href: "/roles",
         label: "Roles & permissions",
         icon: ShieldCheck,
         permission: "arki.identity.role.read",
-        ready: false,
+        ready: true,
       },
       {
         href: "/audit-log",

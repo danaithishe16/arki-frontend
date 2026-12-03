@@ -16,7 +16,7 @@ The staff console has started under `app/(console)/`: `/login` and `/dashboard` 
 prefixed `ax-`); API calls go through `lib/api.ts`. New console pages: add the route under
 `app/(console)/(app)/`, set `ready: true` on its item in `components/console/nav.ts`, and build the page from
 `components/console/ui.tsx` (PageHeader, Panel, Field, Drawer, Pagination). The static export cannot pre-build
-`/x/<id>` pages: use `/x/view?id=<id>` and read it with `useSearchParams()` inside `<Suspense>` (see customers).
+`/x/<id>` pages: use `/x/view?id=<id>` and read it with `useSearchParams()` inside `<Suspense>` (see customers, users, roles). Identity permission keys and labels: `lib/access.ts`.
 
 ## Hard rules
 

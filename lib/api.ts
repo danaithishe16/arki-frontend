@@ -65,6 +65,21 @@ export function refreshSession(): Promise<boolean> {
   return refreshing
 }
 
+/**
+ * 422 VALIDATION_ERROR → {field: message}. The backend sends `details.errors[].field` like "body.phone";
+ * the "body." prefix is dropped so the keys match the form field names.
+ */
+export function fieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError) || error.code !== "VALIDATION_ERROR") return {}
+  const list = Array.isArray(error.details.errors) ? error.details.errors : []
+  const out: Record<string, string> = {}
+  for (const item of list as { field?: string; message?: string }[]) {
+    const field = (item.field ?? "").replace(/^body\.?/, "") || "_form"
+    out[field] ??= (item.message ?? "Invalid value").replace(/^Value error, /, "")
+  }
+  return out
+}
+
 async function toError(res: Response): Promise<ApiError> {
   try {
     const body = await res.json()
@@ -74,19 +89,38 @@ async function toError(res: Response): Promise<ApiError> {
   }
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+// Called when the session is gone for good (401 and the refresh failed). lib/auth.tsx listens and signs the
+// user out locally, so the console guard sends them to /login?next=<this page> instead of showing errors.
+let expiredListener: (() => void) | null = null
+export function onSessionExpired(listener: (() => void) | null) {
+  expiredListener = listener
+}
+
+/** Send, refresh once on 401, map failures to ApiError. Returns the successful Response. */
+async function request(path: string, options: RequestOptions): Promise<Response> {
   let res: Response
   try {
     res = await send(path, options)
-    if (res.status === 401 && !options.noRefresh && (await refreshSession())) {
-      res = await send(path, options)
+    if (res.status === 401 && !options.noRefresh) {
+      if (await refreshSession()) res = await send(path, options)
+      if (res.status === 401) expiredListener?.()
     }
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the Arki server. Is the backend running?")
   }
   if (!res.ok) throw await toError(res)
+  return res
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await request(path, options)
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+/** For file downloads (CSV export): same cookies and refresh, but returns the raw file. */
+export async function apiBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  return (await request(path, options)).blob()
 }
 
 // --- shapes returned by the backend (subset used by the console) ----------------------------------------
@@ -132,18 +166,98 @@ export interface LocalizedText {
   am?: string | null
 }
 
+export type CustomerType = "individual" | "business" | "government" | "ngo"
+export type CustomerStatus = "lead" | "active" | "inactive"
+
+/** Backend CustomerOut (app/modules/customers/schemas.py). */
 export interface Customer {
   id: string
   code: string
-  type: "individual" | "business" | "government" | "ngo"
+  type: CustomerType
+  name: string
+  tin: string | null
+  phone: string
+  email: string | null
+  region: string | null
+  city: string | null
+  subcity: string | null
+  woreda: string | null
+  kebele: string | null
+  address_line: string | null
+  preferred_channel: "sms" | "email" | "phone"
+  language: "en" | "am"
+  status: CustomerStatus
+  source: string
+  account_manager_id: string | null
+  user_id: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CustomerSummary {
+  id: string
+  code: string
+  type: CustomerType
   name: string
   phone: string
   email: string | null
+  tin: string | null
+  status: CustomerStatus
+}
+
+/** One possible duplicate from POST /customers/check-duplicates or a 409 CUSTOMER_DUPLICATE. */
+export interface DuplicateMatch {
+  customer: CustomerSummary
+  reasons: ("phone" | "email" | "tin" | "name")[]
+}
+
+export interface Contact {
+  id: string
+  customer_id: string
+  name: string
+  role: string | null
+  phone: string | null
+  email: string | null
+  is_primary: boolean
+}
+
+export interface Site {
+  id: string
+  customer_id: string
+  name: string
+  region: string | null
   city: string | null
   subcity: string | null
-  status: "lead" | "active" | "inactive"
-  source: string
-  created_at: string
+  woreda: string | null
+  kebele: string | null
+  address_line: string | null
+  landmark: string | null
+  latitude: string | null
+  longitude: string | null
+  is_active: boolean
+}
+
+export type AssetType =
+  | "overhead_tank"
+  | "underground_tank"
+  | "reservoir"
+  | "water_well"
+  | "borehole"
+  | "pipeline"
+  | "treatment_unit"
+  | "other"
+
+export interface Asset {
+  id: string
+  site_id: string
+  asset_type: AssetType
+  name: string
+  capacity_m3: string | null
+  material: string | null
+  installed_on: string | null
+  attributes: Record<string, unknown>
+  is_active: boolean
 }
 
 export interface Service {

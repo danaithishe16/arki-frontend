@@ -14,7 +14,9 @@ sections `#top` (hero), `#services`, `#about`, `#how`, `#gallery`, `#contact`.
 The staff console has started under `app/(console)/`: `/login` and `/dashboard` (see `docs/architecture.md`,
 "Staff console"). Console components are in `components/console/`, styled only by `console.css` (classes
 prefixed `ax-`); API calls go through `lib/api.ts`. New console pages: add the route under
-`app/(console)/(app)/`, set `ready: true` on its item in `components/console/nav.ts`.
+`app/(console)/(app)/`, set `ready: true` on its item in `components/console/nav.ts`, and build the page from
+`components/console/ui.tsx` (PageHeader, Panel, Field, Drawer, Pagination). The static export cannot pre-build
+`/x/<id>` pages: use `/x/view?id=<id>` and read it with `useSearchParams()` inside `<Suspense>` (see customers).
 
 ## Hard rules
 

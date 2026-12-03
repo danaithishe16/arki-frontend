@@ -29,6 +29,8 @@ call the API from the browser with the httpOnly cookies.
 | --- | --- | --- |
 | `/login` | `app/(console)/login/page.tsx` → `components/console/login-screen.tsx` | Split screen: brand photo + sign-in form. Redirects to `?next=` (same-site paths only) or `/dashboard` |
 | `/dashboard` | `app/(console)/(app)/dashboard/page.tsx` → `components/console/dashboard.tsx` | Greeting hero, 4 KPI cards, latest customers, service catalogue, quick actions, recent activity |
+| `/customers` | `app/(console)/(app)/customers/page.tsx` → `components/console/customers/customer-list.tsx` | Status tabs, search, type filter, paged table, CSV export, "New customer" drawer (`?new=1`) |
+| `/customers/view?id=<uuid>` | `app/(console)/(app)/customers/view/page.tsx` → `components/console/customers/customer-detail.tsx` | Overview, notes, contacts (add, edit, make primary, remove), sites (add) with their assets (add) |
 
 ```
 app/(console)/layout.tsx        console.css + AuthProvider, noindex
@@ -38,12 +40,15 @@ components/console/
   sidebar.tsx     NAV filtered by user.permissions; items not built yet show "Soon"
   topbar.tsx      breadcrumbs, fiscal-year chip, user menu (sign out)
   breadcrumbs.tsx built from the URL; labels from nav.ts SEGMENT_LABELS
-  nav.ts          one list drives the sidebar and the breadcrumbs
+  nav.ts          one list drives the sidebar and the breadcrumbs (ready: true = page built)
+  ui.tsx          shared blocks: PageHeader, Panel, Field, Drawer (portal to <body>), Pagination, Empty, Skel
+  customers/      customer-list.tsx, customer-form.tsx (create/edit), customer-detail.tsx
   brand-mark.tsx  logo tile + splash
   console.css     design system, every class prefixed ax-
 lib/api.ts        the only fetch wrapper: credentials, X-Client-Type, refresh-once on 401, ApiError
 lib/auth.tsx      AuthProvider / useAuth(): status, user, login, logout, can(permission)
-lib/use-api.ts    useApi(path, query) for one GET in a component
+lib/use-api.ts    useApi(path, query) for one GET in a component; reload() after a save
+lib/customers.ts  labels and permission keys for the customer screens, cleanBody() ("" → null)
 lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
 ```
 
@@ -56,6 +61,26 @@ lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
 | Recorded changes + recent activity | `GET /audit-logs` | `arki.identity.audit-log.read` |
 
 A block whose permission is missing is not requested and not shown.
+
+### Customer screens
+
+| Action | API call | Permission |
+| --- | --- | --- |
+| List, search, filter | `GET /customers?q=&type=&status=&page=&page_size=20` | `arki.customers.customer.read` |
+| Duplicate warning while typing (500 ms pause) | `POST /customers/check-duplicates` | `…customer.read` |
+| Create | `POST /customers`; on `409 CUSTOMER_DUPLICATE` the matches are shown with "Create anyway" (`allow_duplicate: true`) | `…customer.create` |
+| Edit | `PUT /customers/{id}` with only the changed fields | `…customer.update` |
+| Export | `GET /customers/export` (same filters) → downloaded as a CSV file | `…customer.export` |
+| Contacts | `GET/POST /customers/{id}/contacts`, `PUT/DELETE /customers/{id}/contacts/{contact_id}` | `…customer.update` to change |
+| Sites | `GET/POST /customers/{id}/sites` | `…customer.update` to add |
+| Assets | `GET/POST /sites/{id}/assets` (loaded when a site is opened) | `arki.customers.asset.update` to add |
+
+Rules the screens follow:
+- **Static export:** a page per customer cannot be pre-built, so the detail page reads `?id=` (`/customers/view?id=…`).
+- **Filters live in the URL** (`?q=hotel&status=lead&page=2`), so Back, refresh and shared links keep the view.
+- **Errors:** `422 VALIDATION_ERROR` → each `details.errors[].field` message under its input (`fieldErrors()` in `lib/api.ts`).
+- **Session end:** a `401` that survives the refresh signs the user out locally; the guard sends them to
+  `/login?next=<page with its query>`, and they come back to the same record after signing in.
 
 **API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
 

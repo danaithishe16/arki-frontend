@@ -70,13 +70,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                 <button className="ax-menu-item" role="menuitem" disabled title="Coming soon">
                   <UserRound /> My profile
                 </button>
-                <a
-                  className="ax-menu-item"
-                  role="menuitem"
-                  href={`${API_BASE}/docs`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="ax-menu-item" role="menuitem" href={`${API_BASE}/docs`} target="_blank" rel="noreferrer">
                   <ExternalLink /> API documentation
                 </a>
                 <button className="ax-menu-item danger" role="menuitem" onClick={signOut}>

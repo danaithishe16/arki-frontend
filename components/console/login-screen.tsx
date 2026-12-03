@@ -87,8 +87,8 @@ export function LoginScreen() {
             Safe water, <em>managed with care.</em>
           </h2>
           <p className="ax-login-text">
-            Customers, service requests, laboratory results and invoices for every tank, well and pipeline Arki
-            looks after, in one calm place.
+            Customers, service requests, laboratory results and invoices for every tank, well and pipeline Arki looks
+            after, in one calm place.
           </p>
           <div className="ax-login-stats">
             <div>

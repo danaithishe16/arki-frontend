@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { api, ApiError } from "@/lib/api"
 
@@ -10,13 +10,23 @@ export interface ApiState<T> {
   loading: boolean
 }
 
+export interface ApiResult<T> extends ApiState<T> {
+  /** Load again (after a save). The old data stays on screen while the new answer is on its way. */
+  reload: () => void
+}
+
 /**
  * Load one GET endpoint for a component. Pass `null` as the path to skip the call (for example when the user
  * lacks the permission): the state is then {data: null, loading: false}.
  */
-export function useApi<T>(path: string | null, query?: Record<string, string | number | boolean>): ApiState<T> {
+export function useApi<T>(
+  path: string | null,
+  query?: Record<string, string | number | boolean | null | undefined>,
+): ApiResult<T> {
   const key = path ? path + JSON.stringify(query ?? {}) : null
   const [state, setState] = useState<ApiState<T>>({ data: null, error: null, loading: !!path })
+  const [version, setVersion] = useState(0)
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     if (!path) {
@@ -41,7 +51,7 @@ export function useApi<T>(path: string | null, query?: Record<string, string | n
     }
     // `key` captures path + query; the object identity of `query` must not re-trigger the request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, version])
 
-  return state
+  return { ...state, reload }
 }

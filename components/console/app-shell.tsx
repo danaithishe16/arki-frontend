@@ -7,9 +7,10 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 
 import { Splash } from "@/components/console/brand-mark"
+import { CrumbProvider } from "@/components/console/breadcrumbs"
 import { Sidebar } from "@/components/console/sidebar"
 import { Topbar } from "@/components/console/topbar"
 import { useAuth } from "@/lib/auth"
@@ -17,25 +18,29 @@ import { useAuth } from "@/lib/auth"
 export function AppShell({ children }: { children: ReactNode }) {
   const { status } = useAuth()
   const router = useRouter()
-  const pathname = usePathname()
   const [navOpen, setNavOpen] = useState(false)
 
   useEffect(() => {
-    if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname ?? "/dashboard")}`)
-  }, [status, router, pathname])
+    if (status !== "anonymous") return
+    // Keep the query too (/customers/view?id=…), so signing in returns to the same record.
+    const here = window.location.pathname + window.location.search
+    router.replace(`/login?next=${encodeURIComponent(here || "/dashboard")}`)
+  }, [status, router])
 
   if (status !== "authenticated") return <Splash label={status === "loading" ? "Loading" : "Redirecting"} />
 
   return (
-    <div className="ax ax-shell">
-      <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
-      {navOpen && <div className="ax-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
-      <div className="ax-main">
-        <Topbar onMenu={() => setNavOpen(true)} />
-        <main className="ax-content" id="main">
-          {children}
-        </main>
+    <CrumbProvider>
+      <div className="ax ax-shell">
+        <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
+        {navOpen && <div className="ax-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
+        <div className="ax-main">
+          <Topbar onMenu={() => setNavOpen(true)} />
+          <main className="ax-content" id="main">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </CrumbProvider>
   )
 }

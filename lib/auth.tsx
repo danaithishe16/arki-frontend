@@ -9,7 +9,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { api, type LoginResponse, type Me } from "@/lib/api"
+import { api, onSessionExpired, type LoginResponse, type Me } from "@/lib/api"
 
 type Status = "loading" | "authenticated" | "anonymous"
 
@@ -43,6 +43,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  // A call answered 401 even after a refresh: the session ended (expired, revoked, or signed out elsewhere).
+  useEffect(() => {
+    onSessionExpired(() => {
+      setUser(null)
+      setStatus("anonymous")
+    })
+    return () => onSessionExpired(null)
+  }, [])
 
   const login = useCallback(async (loginName: string, password: string, rememberDevice: boolean) => {
     const result = await api<LoginResponse>("/public/auth/login", {

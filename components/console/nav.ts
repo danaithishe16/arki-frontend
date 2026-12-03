@@ -39,7 +39,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Operations",
     items: [
-      { href: "/customers", label: "Customers", icon: Users, permission: "arki.customers.customer.read", ready: false },
+      { href: "/customers", label: "Customers", icon: Users, permission: "arki.customers.customer.read", ready: true },
       { href: "/services", label: "Services", icon: Droplets, permission: "arki.services.service.read", ready: false },
       {
         href: "/requests",
@@ -62,7 +62,13 @@ export const NAV: NavGroup[] = [
     label: "Administration",
     items: [
       { href: "/users", label: "Users", icon: UserCog, permission: "arki.identity.user.read", ready: false },
-      { href: "/roles", label: "Roles & permissions", icon: ShieldCheck, permission: "arki.identity.role.read", ready: false },
+      {
+        href: "/roles",
+        label: "Roles & permissions",
+        icon: ShieldCheck,
+        permission: "arki.identity.role.read",
+        ready: false,
+      },
       {
         href: "/audit-log",
         label: "Audit log",
@@ -75,6 +81,7 @@ export const NAV: NavGroup[] = [
 ]
 
 /** Breadcrumb label for each path segment. Unknown segments are shown as-is (e.g. an id or code). */
-export const SEGMENT_LABELS: Record<string, string> = Object.fromEntries(
-  NAV.flatMap((g) => g.items).map((item) => [item.href.slice(1), item.label]),
-)
+export const SEGMENT_LABELS: Record<string, string> = {
+  ...Object.fromEntries(NAV.flatMap((g) => g.items).map((item) => [item.href.slice(1), item.label])),
+  view: "Details",
+}

@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from "react"
+import Link from "next/link"
 import {
   Activity,
   ArrowUpRight,
@@ -26,8 +27,10 @@ import {
 } from "lucide-react"
 
 import { API_BASE, type AuditLog, type Customer, type Page, type Service } from "@/lib/api"
+import { CUSTOMER_TYPE_LABEL } from "@/lib/customers"
 import { useAuth } from "@/lib/auth"
 import { describeAction, fiscalYearName, formatNumber, formatPhone, greeting, longDate, timeAgo } from "@/lib/format"
+import { Empty, Panel, Skel } from "@/components/console/ui"
 import { useApi } from "@/lib/use-api"
 
 const P = {
@@ -38,10 +41,6 @@ const P = {
 }
 
 // --- small building blocks ------------------------------------------------------------------------------
-
-function Skel({ w = "100%", h = 14 }: { w?: number | string; h?: number }) {
-  return <span className="ax-skel" style={{ width: w, height: h }} />
-}
 
 function Kpi({
   label,
@@ -68,47 +67,6 @@ function Kpi({
       <div className="ax-kpi-foot">{loading ? <Skel w={140} h={12} /> : foot}</div>
     </div>
   )
-}
-
-function Panel({
-  title,
-  sub,
-  action,
-  children,
-}: {
-  title: string
-  sub?: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="ax-card">
-      <div className="ax-panel-head">
-        <div>
-          <h2 className="ax-panel-title">{title}</h2>
-          {sub && <p className="ax-panel-sub">{sub}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function Empty({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="ax-empty">
-      <strong>{title}</strong>
-      {text}
-    </div>
-  )
-}
-
-const TYPE_LABEL: Record<Customer["type"], string> = {
-  individual: "Individual",
-  business: "Business",
-  government: "Government",
-  ngo: "NGO",
 }
 
 // --- page -----------------------------------------------------------------------------------------------
@@ -245,7 +203,11 @@ export function Dashboard() {
             <Panel
               title="Latest customers"
               sub="The six most recently added"
-              action={<span className="ax-badge plain blue">{formatNumber(customers.data?.total ?? 0)} total</span>}
+              action={
+                <Link className="ax-link" href="/customers">
+                  All {formatNumber(customers.data?.total ?? 0)} <ArrowUpRight />
+                </Link>
+              }
             >
               {customers.loading ? (
                 <div style={{ padding: "6px 22px 22px", display: "grid", gap: 14 }}>
@@ -270,9 +232,11 @@ export function Dashboard() {
                       {customers.data.items.map((c) => (
                         <tr key={c.id}>
                           <td>
-                            <div className="ax-cell-main">{c.name}</div>
+                            <Link className="ax-cell-main ax-row-link" href={`/customers/view?id=${c.id}`}>
+                              {c.name}
+                            </Link>
                             <div className="ax-cell-sub ax-mono">
-                              {c.code} · {TYPE_LABEL[c.type]}
+                              {c.code} · {CUSTOMER_TYPE_LABEL[c.type]}
                             </div>
                           </td>
                           <td className="ax-hide-sm ax-mono">{formatPhone(c.phone)}</td>
@@ -286,10 +250,7 @@ export function Dashboard() {
                   </table>
                 </div>
               ) : (
-                <Empty
-                  title="No customers yet"
-                  text="Add the first one with POST /customers or import a CSV file."
-                />
+                <Empty title="No customers yet" text="Add the first one with POST /customers or import a CSV file." />
               )}
             </Panel>
           )}
@@ -335,11 +296,11 @@ export function Dashboard() {
         <div className="ax-stack">
           <Panel title="Quick actions" sub="Shortcuts for today">
             <div className="ax-actions">
-              <a className="ax-action" href={`${API_BASE}/docs#/Customers`} target="_blank" rel="noreferrer">
+              <Link className="ax-action" href="/customers?new=1">
                 <UserPlus />
                 New customer
-                <span>Opens the API for now</span>
-              </a>
+                <span>Checks for duplicates first</span>
+              </Link>
               <a className="ax-action" href={`${API_BASE}/docs#/Customers`} target="_blank" rel="noreferrer">
                 <FileSpreadsheet />
                 Import customers

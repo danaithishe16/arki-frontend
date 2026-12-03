@@ -9,7 +9,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { api, ApiError, type LoginResponse, type Me } from "@/lib/api"
+import { api, type LoginResponse, type Me } from "@/lib/api"
 
 type Status = "loading" | "authenticated" | "anonymous"
 
@@ -33,13 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await api<Me>("/me")
       setUser(me)
       setStatus("authenticated")
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status === 401 || error.status === 0) {
-        setUser(null)
-        setStatus("anonymous")
-      } else {
-        throw error
-      }
+    } catch {
+      // 401, server down or a server error: treat as signed out so the page never hangs on the splash.
+      setUser(null)
+      setStatus("anonymous")
     }
   }, [])
 

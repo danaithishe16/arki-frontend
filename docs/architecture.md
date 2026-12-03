@@ -51,7 +51,7 @@ lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
 | --- | --- | --- |
 | Hero | `GET /me` (from `useAuth`) | none |
 | Customers KPI + latest customers | `GET /customers` (`page_size=1` for counts by `status`) | `arki.customers.customer.read` |
-| Active services KPI + catalogue | `GET /services?is_active=true` | `arki.services.service.read` |
+| Active services KPI + catalogue | `GET /services?page_size=100` (active ones counted in the browser) | `arki.services.service.read` |
 | Staff accounts | `GET /users?user_type=staff&page_size=1` | `arki.identity.user.read` |
 | Recorded changes + recent activity | `GET /audit-logs` | `arki.identity.audit-log.read` |
 

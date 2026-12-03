@@ -41,7 +41,6 @@ export function formatNumber(n: number): string {
   return n.toLocaleString("en-US")
 }
 
-/** Audit action → readable sentence: "customer.contact.create" → "Customer contact created". */
 /** Actions whose generic "<subject> <verb>" reading would sound wrong. Keys match backend record_audit names. */
 const ACTION_LABELS: Record<string, string> = {
   "auth.password_change": "Password changed",
@@ -56,6 +55,7 @@ const ACTION_LABELS: Record<string, string> = {
   "service.form_schema.save": "Booking form saved",
 }
 
+/** Audit action → readable sentence: "customer.contact.create" → "Customer contact created". */
 export function describeAction(action: string): string {
   if (ACTION_LABELS[action]) return ACTION_LABELS[action]
   const verbs: Record<string, string> = {

@@ -22,12 +22,18 @@ convenient) so installs are reproducible.
 
 Another API address: set `NEXT_PUBLIC_API_URL` (for example in `.env.local`) to `https://<api-host>/api/v1`.
 
-## Connect the contact form to the backend
+## Website content, photos and messages
 
-1. Run or deploy `arki-backend`; add the website origin to its `CORS_ORIGINS`.
-2. In `components/arki-site.tsx` set
-   `const formEndpoint = "https://<api-host>/api/v1/public/contact";`
-3. `npm run build` and redeploy.
+The website reads its text and photos from the backend and sends the contact form there; with the API down it
+shows its built-in text and the form reports an error.
+
+1. Backend: `make migrate` (adds the cms tables) and `make sync-permissions` (adds `arki.cms.message.read` and
+   `arki.cms.message.update`); add the website origin to `CORS_ORIGINS`.
+2. Give the people who edit the website `arki.cms.page.update` and `arki.cms.content.publish`, and the people who
+   answer messages `arki.cms.message.read` / `.update` (Super Admin has all).
+3. In the console: **Website content** → change a section → Save draft → Preview → Publish.
+4. Production: `NEXT_PUBLIC_API_URL=https://<api-host>/api/v1 npm run build` and redeploy. Published changes show
+   on the live site without a rebuild; a rebuild refreshes the text in the HTML that search engines read.
 
 ## Build the rest (portal, admin, field app)
 
@@ -40,6 +46,6 @@ Another API address: set `NEXT_PUBLIC_API_URL` (for example in `.env.local`) to 
 | 5 | Admin shell: layout, sidebar from `GET /me/permissions`, users & roles screens | Super admin can create a role and user (done: shell, login, dashboard, customers, users and roles) |
 | 6 | Customer portal: requests, assets, documents, invoices, profile | Customer sees own records by fiscal year |
 | 7 | Booking: dynamic form renderer from the service's JSON schema | Website booking creates a request |
-| 8 | CMS admin + public pages from CMS blocks | Editing a page in admin changes the site |
+| 8 | CMS admin + public pages from CMS blocks | Editing a page in admin changes the site (done for the home page: Website content, Photos, Messages) |
 | 9 | Field PWA (offline cache, photos, checklist, signature) | Technician completes a job offline, syncs later |
 | 10 | AI chat widget (public + portal) | Answers stream with sources |

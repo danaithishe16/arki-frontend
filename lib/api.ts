@@ -40,15 +40,17 @@ function buildUrl(path: string, query?: Query): string {
 }
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
+  // FormData (file uploads) is sent as multipart: the browser sets Content-Type with the boundary itself.
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData
   return fetch(buildUrl(path, options.query), {
     method: options.method ?? "GET",
     credentials: "include",
     headers: {
       Accept: "application/json",
       "X-Client-Type": "web",
-      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(options.body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
     },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: isForm ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
   })
 }
 
@@ -315,8 +317,67 @@ export interface Service {
 export interface AuditLog {
   id: string
   actor_id: string | null
+  /** "First Last" of the actor; null for system actions or unknown users. */
+  actor_name?: string | null
   action: string
   entity: string
   entity_id: string | null
+  /** Field values before / after the change (never passwords or tokens). */
+  before?: Record<string, unknown> | null
+  after?: Record<string, unknown> | null
+  ip?: string | null
   at: string
+}
+
+// --- website content (CMS) -------------------------------------------------------------------------------
+
+export interface CmsSection {
+  key: string
+  draft: Record<string, unknown>
+  published: Record<string, unknown> | null
+  /** Number of times it was published; 0 = never (the website still shows the default text). */
+  version: number
+  has_draft_changes: boolean
+  published_at: string | null
+  published_by_name: string | null
+  updated_at: string
+  updated_by_name: string | null
+}
+
+export interface CmsVersion {
+  version: number
+  content: Record<string, unknown>
+  published_at: string
+  published_by_name: string | null
+}
+
+export interface MediaItem {
+  id: string
+  /** "/media/<file>" on the API server; show it with mediaUrl() from lib/site-content.ts */
+  url: string
+  original_name: string
+  content_type: string
+  size: number
+  alt: string | null
+  created_at: string
+}
+
+export interface WebsiteMessage {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  subject: string | null
+  message: string
+  status: "new" | "read" | "archived"
+  created_at: string
+  read_at: string | null
+  read_by_name: string | null
+}
+
+export type MessageCounts = Record<WebsiteMessage["status"], number>
+
+export interface AuditFilters {
+  entities: string[]
+  actions: string[]
 }

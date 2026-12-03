@@ -1747,3 +1747,33 @@
     padding: 26px 20px;
   }
 }
+
+/* ---------- CMS: preview bar (?preview=1) and the contact-form honeypot ---------- */
+.arki-preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 16px;
+  background: #b7791f;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.arki-preview-bar a {
+  color: #fff;
+  text-decoration: underline;
+}
+/* Hidden from people (and screen readers); spam bots fill every field, so a value means "drop it". */
+.arki-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

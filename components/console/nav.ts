@@ -9,6 +9,9 @@ import {
   ClipboardList,
   Droplets,
   FlaskConical,
+  Globe2,
+  Images,
+  Inbox,
   LayoutDashboard,
   type LucideIcon,
   Receipt,
@@ -59,6 +62,20 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Website",
+    items: [
+      { href: "/website", label: "Website content", icon: Globe2, permission: "arki.cms.page.update", ready: true },
+      {
+        href: "/website/messages",
+        label: "Messages",
+        icon: Inbox,
+        permission: "arki.cms.message.read",
+        ready: true,
+      },
+      { href: "/website/media", label: "Photos", icon: Images, permission: "arki.cms.page.update", ready: true },
+    ],
+  },
+  {
     label: "Administration",
     items: [
       { href: "/users", label: "Users", icon: UserCog, permission: "arki.identity.user.read", ready: true },
@@ -74,7 +91,7 @@ export const NAV: NavGroup[] = [
         label: "Audit log",
         icon: ScrollText,
         permission: "arki.identity.audit-log.read",
-        ready: false,
+        ready: true,
       },
     ],
   },
@@ -84,4 +101,6 @@ export const NAV: NavGroup[] = [
 export const SEGMENT_LABELS: Record<string, string> = {
   ...Object.fromEntries(NAV.flatMap((g) => g.items).map((item) => [item.href.slice(1), item.label])),
   view: "Details",
+  messages: "Messages",
+  media: "Photos",
 }

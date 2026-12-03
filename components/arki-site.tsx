@@ -2,6 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import "./arki-site.css";
+import { api, API_BASE } from "@/lib/api";
+import {
+  ICONS,
+  mediaUrl,
+  mergeContent,
+  telHref,
+  type SiteContent,
+} from "@/lib/site-content";
 
 /* ---------- icon helper (mirrors the artifact's `this.icon(paths, size)`) ---------- */
 function Icon({ paths, size = 26 }: { paths: string[]; size?: number }) {
@@ -125,85 +133,43 @@ const SERVICES: Service[] = [
   },
 ];
 
-const ABOUT_CHECKS = [
-  "Integrity & Honesty",
-  "Excellence in Service",
-  "Safety Priority",
-  "Eco-Friendly Methods",
-];
+/* Services from the backend catalogue (GET /public/services): same order and wording as SERVICES above,
+   which stays as the fallback when the API cannot be reached. Icons stay here, chosen by the service code. */
+type PublicService = {
+  code: string;
+  name: { en: string };
+  short_name: { en: string };
+  summary: { en: string } | null;
+  provides: { en: string }[];
+  benefits: { en: string }[];
+};
 
-const ADVANTAGES = [
-  {
-    title: "Specialized Expertise",
-    iconPaths: ["M9 12l2 2 4-4", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"],
-    text: "Combining engineering know-how with environmental health standards, we ensure safe and compliant water management solutions",
-  },
-  {
-    title: "Certified SOPs",
-    iconPaths: [
-      "M12 2l2.4 4.9 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8L12 2z",
-    ],
-    text: "Following national and international standards including ES 583/2015 and WHO guidelines for water quality and sanitation",
-  },
-  {
-    title: "Safety First",
-    iconPaths: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
-    text: "Adherence to Occupational Health & Safety protocols to protect both workers and clients during all operations",
-  },
-  {
-    title: "Quality Assurance",
-    iconPaths: [
-      "M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
-      "M8.5 14 7 22l5-3 5 3-1.5-8",
-    ],
-    text: "Rigorous quality control at every stage, from initial assessment to final testing and certification of services",
-  },
-  {
-    title: "Experienced Team",
-    iconPaths: [
-      "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2",
-      "M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
-      "M21 21v-2a4 4 0 0 0-3-3.9",
-      "M16 3.1a4 4 0 0 1 0 7.8",
-    ],
-    text: "Professional team with years of experience in water management, sanitation, and environmental infrastructure",
-  },
-  {
-    title: "Eco-Friendly Practices",
-    iconPaths: [
-      "M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8a10 10 0 0 1-10 10z",
-      "M2 21c0-3 1.9-5.5 5.5-6",
-    ],
-    text: "Sustainable and environmentally responsible methods that promote long-term water conservation and public health",
-  },
-];
+const SERVICE_ICONS: Record<string, string[]> = {
+  "cleaning-disinfection": SERVICES[0].iconPaths,
+  "water-quality": SERVICES[1].iconPaths,
+  consultancy: SERVICES[2].iconPaths,
+  "facility-management": SERVICES[3].iconPaths,
+};
 
-const STEPS = [
-  {
-    num: "01",
-    delay: "0s",
-    title: "Assessment & Consultation",
-    text: "Our team conducts a thorough assessment of your water systems and provides expert consultation on the best solutions.",
-  },
-  {
-    num: "02",
-    delay: "0.8s",
-    title: "Service Implementation",
-    text: "We implement our professional services using certified methods and eco-friendly products following international standards.",
-  },
-  {
-    num: "03",
-    delay: "1.6s",
-    title: "Quality Assurance",
-    text: "Complete testing and quality verification to ensure optimal water quality, with ongoing maintenance support.",
-  },
-];
+export function toServices(
+  list: PublicService[] | null | undefined,
+): Service[] | null {
+  if (!list || !list.length) return null;
+  return list.map((svc, i) => ({
+    num: String(i + 1).padStart(2, "0"),
+    title: svc.name.en,
+    short: svc.short_name.en,
+    subtitle: svc.summary?.en ?? "",
+    iconPaths: SERVICE_ICONS[svc.code] ?? ICONS.droplet.paths,
+    provides: svc.provides.map((x) => x.en),
+    benefits: svc.benefits.map((x) => x.en),
+  }));
+}
 
-const GALLERY = [
-  "/arki-gallery-1.webp",
-  "/arki-gallery-2.webp",
-  "/arki-gallery-3.webp",
-];
+export type SiteInitial = {
+  content?: Partial<Record<string, unknown>> | null;
+  services?: PublicService[] | null;
+};
 
 /* small inline svgs reused in a few spots */
 const TapFlipIcon = () => (
@@ -235,7 +201,18 @@ const CheckIcon = ({ w = 13, sw = 3 }: { w?: number; sw?: number }) => (
   </svg>
 );
 
-export default function ArkiSite() {
+export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
+  // Content baked in at build time (app/page.tsx), refreshed in the browser so a publish shows without a
+  // rebuild. ?preview=1 shows drafts instead, for signed-in editors (the console's "Preview" button).
+  const [content, setContent] = useState<SiteContent>(() =>
+    mergeContent(initial?.content),
+  );
+  const [services, setServices] = useState<Service[]>(
+    () => toServices(initial?.services) ?? SERVICES,
+  );
+  const [preview, setPreview] = useState(false);
+  const { site, hero, about, advantages, process, gallery, contact, footer } =
+    content;
   const [scrolled, setScrolled] = useState(false);
   const [page, setPage] = useState<number | null>(null);
   const [svcOpen, setSvcOpen] = useState(false);
@@ -257,7 +234,41 @@ export default function ArkiSite() {
     msg: useRef<HTMLTextAreaElement>(null),
   };
 
-  const formEndpoint = ""; // empty => open the visitor's email app addressed to both ARKI emails
+  const honeypot = useRef<HTMLInputElement>(null);
+  const formEndpoint = API_BASE + "/public/contact"; // saved in the console under Website → Messages
+
+  /* ---- live content: published sections and the service catalogue (or drafts in preview mode) ---- */
+  useEffect(() => {
+    let alive = true;
+    const isPreview =
+      new URLSearchParams(window.location.search).get("preview") === "1";
+    const load = isPreview
+      ? api<{ sections: Record<string, unknown> }>("/cms/preview")
+      : fetch(API_BASE + "/public/site-content").then((r) =>
+          r.ok ? r.json() : Promise.reject(r.status),
+        );
+    load
+      .then((data: { sections?: Record<string, unknown> }) => {
+        if (!alive) return;
+        setContent(mergeContent(data.sections));
+        setPreview(isPreview);
+      })
+      .catch(() => {
+        /* keep the built-in text */
+      });
+    fetch(API_BASE + "/public/services")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((list: PublicService[]) => {
+        const mapped = toServices(list);
+        if (alive && mapped) setServices(mapped);
+      })
+      .catch(() => {
+        /* keep the built-in services */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   /* ---- scroll-shrink nav ---- */
   useEffect(() => {
@@ -349,24 +360,6 @@ export default function ArkiSite() {
         fields.subject.current?.value || "Service Inquiry — ARKI Website",
       message: fields.msg.current?.value || "",
     };
-    if (!formEndpoint) {
-      const body = encodeURIComponent(
-        "Name: " +
-          data.name +
-          "\nEmail: " +
-          data.email +
-          "\nPhone: " +
-          data.phone +
-          "\n\n" +
-          data.message,
-      );
-      window.location.href =
-        "mailto:yosephkebede@arkienvironmentalservice.com,danieltesfaye@arkienvironmentalservice.com?subject=" +
-        encodeURIComponent(data.subject) +
-        "&body=" +
-        body;
-      return;
-    }
     if (!data.name || !data.email || !data.message) {
       setFormNote({
         text: "Please fill in your name, email, and message.",
@@ -383,8 +376,19 @@ export default function ArkiSite() {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          website: honeypot.current?.value || "",
+        }),
       });
+      if (res.status === 429) {
+        setSending(false);
+        setFormNote({
+          text: "You have sent several messages already. Please wait a few minutes or call us.",
+          color: "#C0392B",
+        });
+        return;
+      }
       if (!res.ok) throw new Error("HTTP " + res.status);
       Object.values(fields).forEach((r) => {
         if (r.current) r.current.value = "";
@@ -403,10 +407,17 @@ export default function ArkiSite() {
     }
   };
 
-  const current = page === null ? null : SERVICES[page];
+  const current = page === null ? null : services[page];
 
   return (
     <div className="arki-root" ref={rootRef}>
+      {preview && (
+        <div className="arki-preview-bar" role="status">
+          Preview — you are seeing unpublished drafts. Visitors still see the
+          published website.
+          <a href="/website">Back to the editor</a>
+        </div>
+      )}
       {/* ---------------- TOP BAR ---------------- */}
       <div className="arki-topbar">
         <div className="arki-topbar-inner">
@@ -423,7 +434,7 @@ export default function ArkiSite() {
                 <path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z" />
                 <circle cx="12" cy="10" r="2.5" />
               </svg>
-              Addis Ababa, Ethiopia
+              {site.location}
             </span>
             <span className="arki-topbar-item">
               <svg
@@ -437,7 +448,7 @@ export default function ArkiSite() {
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m3 7 9 6 9-6" />
               </svg>
-              info@arkienvironmentalservice.com
+              {site.email}
             </span>
           </div>
           <span className="arki-topbar-item">
@@ -452,7 +463,7 @@ export default function ArkiSite() {
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
             </svg>
-            Mon - Sun 8:00 AM to 8:00 PM
+            {site.hours}
           </span>
         </div>
       </div>
@@ -467,8 +478,8 @@ export default function ArkiSite() {
               alt="ARKI logo"
             />
             <span>
-              <span className="arki-brand-name">ARKI</span>
-              <span className="arki-brand-sub">Environmental Services</span>
+              <span className="arki-brand-name">{site.company_name}</span>
+              <span className="arki-brand-sub">{site.tagline}</span>
             </span>
           </a>
           <div className="arki-nav-links">
@@ -499,7 +510,7 @@ export default function ArkiSite() {
               {svcOpen && (
                 <div className="arki-svc-dropdown">
                   <div className="arki-svc-dropdown-inner">
-                    {SERVICES.map((svc, i) => (
+                    {services.map((svc, i) => (
                       <a
                         key={i}
                         className="arki-svc-dropdown-item"
@@ -528,7 +539,7 @@ export default function ArkiSite() {
               Contact
             </a>
           </div>
-          <a href="tel:+251911330007" className="arki-nav-phone">
+          <a href={telHref(site.phone)} className="arki-nav-phone">
             <span className="arki-nav-phone-icon">
               <svg
                 width="17"
@@ -542,11 +553,15 @@ export default function ArkiSite() {
               </svg>
             </span>
             <span>
-              <span className="arki-nav-phone-label">Need water service?</span>
-              <span className="arki-nav-phone-num">+251 911330007</span>
+              <span className="arki-nav-phone-label">{site.phone_label}</span>
+              <span className="arki-nav-phone-num">{site.phone}</span>
             </span>
           </a>
-          <a href="/login" className="arki-nav-login" aria-label="Staff sign in">
+          <a
+            href="/login"
+            className="arki-nav-login"
+            aria-label="Staff sign in"
+          >
             <svg
               width="15"
               height="15"
@@ -605,7 +620,7 @@ export default function ArkiSite() {
           <a className="arki-mobile-link" onClick={() => navTo("services")}>
             Services
           </a>
-          {SERVICES.map((svc, i) => (
+          {services.map((svc, i) => (
             <a key={i} className="arki-mobile-sub" onClick={() => go(i)}>
               {svc.short}
             </a>
@@ -625,7 +640,7 @@ export default function ArkiSite() {
           <a href="/login" className="arki-mobile-link">
             Staff sign in
           </a>
-          <a href="tel:+251911330007" className="arki-mobile-phone">
+          <a href={telHref(site.phone)} className="arki-mobile-phone">
             <svg
               width="17"
               height="17"
@@ -636,7 +651,7 @@ export default function ArkiSite() {
             >
               <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.25a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z" />
             </svg>
-            +251 911330007
+            {site.phone}
           </a>
         </div>
       </nav>
@@ -652,16 +667,14 @@ export default function ArkiSite() {
               <div className="rise-a">
                 <span className="arki-hero-badge">
                   <span className="arki-hero-badge-dot" />
-                  Professional Commitment to Quality and Compliance
+                  {hero.badge}
                 </span>
                 <h1 className="arki-hero-title">
-                  ARKI <span className="arki-grad">Environmental</span> Services
+                  {hero.title_before}{" "}
+                  <span className="arki-grad">{hero.title_highlight}</span>{" "}
+                  {hero.title_after}
                 </h1>
-                <p className="arki-hero-desc">
-                  Committed to expanding its footprint in the WASH and
-                  environmental sector through innovation, digital solutions,
-                  and strategic partnerships.
-                </p>
+                <p className="arki-hero-desc">{hero.description}</p>
                 <div className="arki-hero-actions">
                   <a
                     href="#services"
@@ -671,7 +684,7 @@ export default function ArkiSite() {
                       navTo("services");
                     }}
                   >
-                    Explore Our Services
+                    {hero.primary_cta}
                   </a>
                   <a
                     href="#contact"
@@ -681,18 +694,18 @@ export default function ArkiSite() {
                       navTo("contact");
                     }}
                   >
-                    Contact the Team
+                    {hero.secondary_cta}
                   </a>
                 </div>
               </div>
               <div className="arki-hero-media rise-b">
                 <div className="arki-hero-media-frame" />
                 <div className="arki-hero-media-img">
-                  <img src="/arki-hero.webp" alt="" />
+                  <img src={mediaUrl(hero.image)} alt="" />
                 </div>
                 <div className="arki-hero-badge-float">
-                  <span className="big">100%</span>
-                  <span className="small">Compliant</span>
+                  <span className="big">{hero.stat_value}</span>
+                  <span className="small">{hero.stat_label}</span>
                 </div>
                 <div className="arki-hero-chip">
                   <span className="arki-hero-chip-icon">
@@ -709,9 +722,9 @@ export default function ArkiSite() {
                     </svg>
                   </span>
                   <span className="arki-hero-chip-text">
-                    Certified &amp; Safe
+                    {hero.chip_title}
                     <br />
-                    <span>National &amp; WHO standards</span>
+                    <span>{hero.chip_text}</span>
                   </span>
                 </div>
               </div>
@@ -723,18 +736,15 @@ export default function ArkiSite() {
             <div className="arki-container">
               <div className="arki-head-center reveal">
                 <span className="arki-eyebrow" style={{ color: "#1195B2" }}>
-                  What We Offer
+                  {content.services.eyebrow}
                 </span>
                 <h2 className="arki-h2" style={{ margin: "12px 0 14px" }}>
-                  Our Services
+                  {content.services.title}
                 </h2>
-                <p className="arki-lead">
-                  Comprehensive water and environmental solutions to safeguard
-                  public health and promote sustainability
-                </p>
+                <p className="arki-lead">{content.services.lead}</p>
               </div>
               <div className="arki-services-grid">
-                {SERVICES.map((svc, i) => (
+                {services.map((svc, i) => (
                   <div key={i} className="arki-svc-card reveal">
                     <span className="arki-svc-card-bar" />
                     <span className="arki-svc-card-num">{svc.num}</span>
@@ -767,9 +777,7 @@ export default function ArkiSite() {
           {/* ---------------- ABOUT ---------------- */}
           <section id="about" className="arki-section arki-about">
             <div className="arki-container">
-              <h2 className="arki-h2 arki-about-h2 reveal">
-                About Our Company
-              </h2>
+              <h2 className="arki-h2 arki-about-h2 reveal">{about.heading}</h2>
 
               <div className="arki-flip-grid">
                 {/* Mission */}
@@ -820,12 +828,7 @@ export default function ArkiSite() {
                       }}
                     >
                       <h3>Our Mission</h3>
-                      <p>
-                        To deliver high quality, professional, and sustainable
-                        services in water, sanitation, and environmental
-                        management through innovation, technical excellence, and
-                        partnerships that promote public health
-                      </p>
+                      <p>{about.mission}</p>
                     </div>
                   </div>
                 </div>
@@ -878,10 +881,7 @@ export default function ArkiSite() {
                     >
                       <h3>Our Vision</h3>
                       <p style={{ color: "rgba(255,255,255,0.94)" }}>
-                        To become Ethiopia&apos;s leading provider of
-                        sustainable water and environmental management
-                        solutions, contributing to healthier communities and
-                        resilient urban systems
+                        {about.vision}
                       </p>
                     </div>
                   </div>
@@ -936,26 +936,11 @@ export default function ArkiSite() {
                     >
                       <h3>Our Values</h3>
                       <ul>
-                        <li>
-                          <strong>Integrity:</strong> Committed to ethical
-                          practices and transparent operations
-                        </li>
-                        <li>
-                          <strong>Quality:</strong> Delivering services that
-                          meet or exceed standards
-                        </li>
-                        <li>
-                          <strong>Sustainability:</strong> Promoting long term,
-                          environmentally sound solutions
-                        </li>
-                        <li>
-                          <strong>Professionalism:</strong> Upholding high
-                          technical and operational competence
-                        </li>
-                        <li>
-                          <strong>Collaboration:</strong> Building partnerships
-                          with clients, communities, and institutions
-                        </li>
+                        {about.values.map((v, i) => (
+                          <li key={i}>
+                            <strong>{v.name}:</strong> {v.text}
+                          </li>
+                        ))}
                       </ul>
                     </div>
                   </div>
@@ -966,38 +951,36 @@ export default function ArkiSite() {
                 <div className="arki-about-media reveal">
                   <div className="arki-about-media-frame" />
                   <div className="arki-about-media-img">
-                    <img src="/arki-about.webp" alt="" />
+                    <img src={mediaUrl(about.image)} alt="" />
                   </div>
                 </div>
                 <div className="reveal d1">
                   <span className="arki-eyebrow" style={{ color: "#56B947" }}>
-                    About Us
+                    {about.eyebrow}
                   </span>
                   <h2 className="arki-about-title">
-                    Leading{" "}
-                    <span style={{ color: "#1195B2" }}>Water Management</span>{" "}
-                    in Ethiopia
+                    {about.title_before}{" "}
+                    <span style={{ color: "#1195B2" }}>
+                      {about.title_highlight}
+                    </span>{" "}
+                    {about.title_after}
                   </h2>
-                  <p className="arki-about-p" style={{ margin: "0 0 16px" }}>
-                    Arki Environmental Services PLC is a dynamic and
-                    multidisciplinary company dedicated to delivering safe,
-                    sustainable, and innovative water and environmental
-                    solutions. The company was established to fill the critical
-                    gap in ensuring the cleanliness, safety, and sustainability
-                    of water storage, distribution systems, and environmental
-                    infrastructure in Ethiopia.
-                  </p>
-                  <p className="arki-about-p" style={{ margin: "0 0 28px" }}>
-                    Arki operates with a strong technical, managerial, and
-                    administrative foundation, ensuring the highest standards of
-                    service delivery, compliance, and professionalism. The
-                    company&apos;s core philosophy is built on three principles:
-                    quality, reliability, and sustainability ensuring that
-                    clients receive services that not only meet but exceed
-                    national and international water and sanitation standards.
-                  </p>
+                  {about.paragraphs.map((text, i) => (
+                    <p
+                      key={i}
+                      className="arki-about-p"
+                      style={{
+                        margin:
+                          i === about.paragraphs.length - 1
+                            ? "0 0 28px"
+                            : "0 0 16px",
+                      }}
+                    >
+                      {text}
+                    </p>
+                  ))}
                   <div className="arki-about-checks">
-                    {ABOUT_CHECKS.map((chk, i) => (
+                    {about.checks.map((chk, i) => (
                       <span key={i} className="arki-about-check">
                         <span className="arki-about-check-icon">
                           <CheckIcon />
@@ -1012,24 +995,22 @@ export default function ArkiSite() {
           </section>
 
           {/* ---------------- WHY CHOOSE ---------------- */}
-          <section className="arki-why">
+          <section id="why" className="arki-why">
             <div className="arki-why-blob-1" />
             <div className="arki-why-blob-2" />
             <div className="arki-container" style={{ position: "relative" }}>
               <div className="arki-why-head reveal">
-                <span className="arki-why-eyebrow">Why Choose ARKI?</span>
-                <h2 className="arki-why-h2">Our Key Advantages</h2>
-                <p className="arki-why-lead">
-                  Discover why leading organizations and communities across
-                  Ethiopia trust ARKI Environmental Services for their water and
-                  environmental management needs.
-                </p>
+                <span className="arki-why-eyebrow">{advantages.eyebrow}</span>
+                <h2 className="arki-why-h2">{advantages.title}</h2>
+                <p className="arki-why-lead">{advantages.lead}</p>
               </div>
               <div className="arki-why-grid">
-                {ADVANTAGES.map((adv, i) => (
+                {advantages.items.map((adv, i) => (
                   <div key={i} className="arki-adv-card reveal">
                     <span className="arki-adv-icon">
-                      <Icon paths={adv.iconPaths} />
+                      <Icon
+                        paths={(ICONS[adv.icon] ?? ICONS["check-circle"]).paths}
+                      />
                     </span>
                     <h3>{adv.title}</h3>
                     <p>{adv.text}</p>
@@ -1044,25 +1025,22 @@ export default function ArkiSite() {
             <div className="arki-container">
               <div className="arki-how-head reveal">
                 <span className="arki-eyebrow" style={{ color: "#1195B2" }}>
-                  Simple Process
+                  {process.eyebrow}
                 </span>
                 <h2 className="arki-h2" style={{ margin: "12px 0 14px" }}>
-                  How It Works
+                  {process.title}
                 </h2>
-                <p className="arki-lead">
-                  Our streamlined process ensures professional, efficient, and
-                  reliable water management services
-                </p>
+                <p className="arki-lead">{process.lead}</p>
               </div>
               <div className="arki-how-grid">
                 <div className="arki-how-line" />
-                {STEPS.map((step, i) => (
+                {process.steps.map((step, i) => (
                   <div key={i} className="arki-how-step reveal">
                     <span
                       className="arki-how-num"
-                      style={{ animationDelay: step.delay }}
+                      style={{ animationDelay: i * 0.8 + "s" }}
                     >
-                      {step.num}
+                      {String(i + 1).padStart(2, "0")}
                     </span>
                     <h3>{step.title}</h3>
                     <p>{step.text}</p>
@@ -1077,20 +1055,17 @@ export default function ArkiSite() {
             <div className="arki-container">
               <div className="arki-head-center reveal">
                 <span className="arki-eyebrow" style={{ color: "#56B947" }}>
-                  Gallery
+                  {gallery.eyebrow}
                 </span>
                 <h2 className="arki-h2" style={{ margin: "12px 0 14px" }}>
-                  Our Recent Works
+                  {gallery.title}
                 </h2>
-                <p className="arki-lead">
-                  A look at completed cleaning, disinfection, and water
-                  management projects across Ethiopia
-                </p>
+                <p className="arki-lead">{gallery.lead}</p>
               </div>
               <div className="arki-gallery-grid">
-                {GALLERY.map((src, i) => (
+                {gallery.images.map((img, i) => (
                   <div key={i} className="arki-gallery-item reveal">
-                    <img src={src} alt="" />
+                    <img src={mediaUrl(img.src)} alt={img.alt} loading="lazy" />
                   </div>
                 ))}
               </div>
@@ -1106,14 +1081,10 @@ export default function ArkiSite() {
                   className="arki-eyebrow"
                   style={{ color: "#8BD97A", position: "relative" }}
                 >
-                  Get in Touch with us
+                  {contact.eyebrow}
                 </span>
-                <h2>Contact with the Team</h2>
-                <p className="arki-contact-info-lead">
-                  Reach out to ARKI Environmental Services for professional
-                  water and environmental management solutions tailored to your
-                  needs.
-                </p>
+                <h2>{contact.title}</h2>
+                <p className="arki-contact-info-lead">{contact.lead}</p>
                 <div className="arki-contact-rows">
                   <div className="arki-contact-row">
                     <span className="arki-contact-row-icon">
@@ -1130,13 +1101,13 @@ export default function ArkiSite() {
                     </span>
                     <span>
                       <span className="arki-contact-row-label">
-                        Have any questions?
+                        {contact.phone_label}
                       </span>
                       <a
-                        href="tel:+251911330007"
+                        href={telHref(contact.phone)}
                         className="arki-contact-row-value"
                       >
-                        Free: +251 911330007
+                        {contact.phone}
                       </a>
                     </span>
                   </div>
@@ -1156,20 +1127,17 @@ export default function ArkiSite() {
                     </span>
                     <span>
                       <span className="arki-contact-row-label">
-                        Write a mail
+                        {contact.emails_label}
                       </span>
-                      <a
-                        href="mailto:yosephkebede@arkienvironmentalservice.com"
-                        className="arki-contact-mail"
-                      >
-                        yosephkebede@arkienvironmentalservice.com
-                      </a>
-                      <a
-                        href="mailto:danieltesfaye@arkienvironmentalservice.com"
-                        className="arki-contact-mail"
-                      >
-                        danieltesfaye@arkienvironmentalservice.com
-                      </a>
+                      {contact.emails.map((mail) => (
+                        <a
+                          key={mail}
+                          href={"mailto:" + mail}
+                          className="arki-contact-mail"
+                        >
+                          {mail}
+                        </a>
+                      ))}
                     </span>
                   </div>
                   <div className="arki-contact-row">
@@ -1188,17 +1156,22 @@ export default function ArkiSite() {
                     </span>
                     <span>
                       <span className="arki-contact-row-label">
-                        Visit our location
+                        {contact.address_label}
                       </span>
-                      <a
-                        href="https://www.google.com/maps/search/?api=1&query=Abuki%20Building%2C%20Lemi%20Kura%20Sub%20City%2C%20Addis%20Ababa"
-                        target="_blank"
-                        rel="noopener"
-                        className="arki-contact-address"
-                      >
-                        Addis Ababa, Lemi Kura Sub City Wereda 10, Abuki
-                        Building 4th Floor
-                      </a>
+                      {contact.map_url ? (
+                        <a
+                          href={contact.map_url}
+                          target="_blank"
+                          rel="noopener"
+                          className="arki-contact-address"
+                        >
+                          {contact.address}
+                        </a>
+                      ) : (
+                        <span className="arki-contact-address">
+                          {contact.address}
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -1206,9 +1179,9 @@ export default function ArkiSite() {
 
               <div className="arki-contact-form reveal d1">
                 <span className="arki-eyebrow" style={{ color: "#56B947" }}>
-                  Write Message
+                  {contact.form_eyebrow}
                 </span>
-                <h2>Send a Message</h2>
+                <h2>{contact.form_title}</h2>
                 <div className="arki-contact-fields">
                   <input
                     ref={fields.name}
@@ -1234,17 +1207,22 @@ export default function ArkiSite() {
                     placeholder="Subject"
                     className="arki-input arki-span2"
                   />
+                  <input
+                    ref={honeypot}
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="arki-hp"
+                  />
                   <textarea
                     ref={fields.msg}
                     placeholder="Write a Message"
                     rows={5}
                     className="arki-textarea arki-span2"
                   />
-                  <button
-                    className="arki-send-btn"
-                    onClick={sendMsg}
-                    title="Opens your email app addressed to both ARKI emails"
-                  >
+                  <button className="arki-send-btn" onClick={sendMsg}>
                     {sending ? "Sending…" : "Send a Message"}
                   </button>
                   {formNote && (
@@ -1318,11 +1296,8 @@ export default function ArkiSite() {
                 </div>
               </div>
               <div className="arki-detail-cta reveal">
-                <h2>Ready to Get Started?</h2>
-                <p>
-                  Contact us today to discuss how we can help with your water
-                  and environmental management needs.
-                </p>
+                <h2>{content.services.cta_title}</h2>
+                <p>{content.services.cta_text}</p>
                 <a
                   className="arki-detail-cta-btn"
                   onClick={() => navTo("contact")}
@@ -1336,7 +1311,7 @@ export default function ArkiSite() {
       )}
 
       {/* ---------------- FOOTER ---------------- */}
-      <footer className="arki-footer">
+      <footer id="footer" className="arki-footer">
         <div className="arki-footer-inner">
           <div>
             <div className="arki-footer-brand">
@@ -1344,52 +1319,51 @@ export default function ArkiSite() {
                 <img src="/arki-logo.png" alt="ARKI logo" />
               </span>
               <span>
-                <span className="arki-footer-name">ARKI</span>
-                <span className="arki-footer-sub">
-                  Environmental Services PLC
-                </span>
+                <span className="arki-footer-name">{site.company_name}</span>
+                <span className="arki-footer-sub">{site.tagline}</span>
               </span>
             </div>
-            <p className="arki-footer-desc">
-              Professional water management solutions for safe, hygienic water
-              quality. Protecting public health across Ethiopia.
-            </p>
-            <div className="arki-footer-socials">
-              <a
-                href="#top"
-                className="arki-footer-social"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navTo("top");
-                }}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M14 9h3V6h-3c-2 0-3.5 1.5-3.5 3.5V12H8v3h2.5v7h3v-7H16l1-3h-3.5v-2c0-.6.4-1 .5-1z" />
-                </svg>
-              </a>
-              <a
-                href="#top"
-                className="arki-footer-social"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navTo("top");
-                }}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M6.5 8.5H3.8V21h2.7V8.5zM5.1 7.3a1.6 1.6 0 1 0 0-3.3 1.6 1.6 0 0 0 0 3.3zM21 13.9c0-3.2-1.7-4.7-4-4.7-1.8 0-2.6 1-3.1 1.7V9.5h-2.7V21h2.7v-6.2c0-1.6.8-2.6 2.2-2.6 1.3 0 2.2.9 2.2 2.6V21H21v-7.1z" />
-                </svg>
-              </a>
-            </div>
+            <p className="arki-footer-desc">{footer.description}</p>
+            {(footer.facebook_url || footer.linkedin_url) && (
+              <div className="arki-footer-socials">
+                {footer.facebook_url && (
+                  <a
+                    href={footer.facebook_url}
+                    target="_blank"
+                    rel="noopener"
+                    className="arki-footer-social"
+                    aria-label="Facebook"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M14 9h3V6h-3c-2 0-3.5 1.5-3.5 3.5V12H8v3h2.5v7h3v-7H16l1-3h-3.5v-2c0-.6.4-1 .5-1z" />
+                    </svg>
+                  </a>
+                )}
+                {footer.linkedin_url && (
+                  <a
+                    href={footer.linkedin_url}
+                    target="_blank"
+                    rel="noopener"
+                    className="arki-footer-social"
+                    aria-label="LinkedIn"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M6.5 8.5H3.8V21h2.7V8.5zM5.1 7.3a1.6 1.6 0 1 0 0-3.3 1.6 1.6 0 0 0 0 3.3zM21 13.9c0-3.2-1.7-4.7-4-4.7-1.8 0-2.6 1-3.1 1.7V9.5h-2.7V21h2.7v-6.2c0-1.6.8-2.6 2.2-2.6 1.3 0 2.2.9 2.2 2.6V21H21v-7.1z" />
+                    </svg>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
           <div className="arki-footer-col">
             <h4>Quick Links</h4>
@@ -1411,24 +1385,15 @@ export default function ArkiSite() {
           <div className="arki-footer-col">
             <h4>Our Services</h4>
             <div className="arki-footer-links">
-              <a className="arki-footer-link" onClick={() => go(0)}>
-                Water Storage Systems
-              </a>
-              <a className="arki-footer-link" onClick={() => go(3)}>
-                Water Well Services
-              </a>
-              <a className="arki-footer-link" onClick={() => go(0)}>
-                Disinfection Services
-              </a>
-              <a className="arki-footer-link" onClick={() => go(1)}>
-                Quality Testing
-              </a>
+              {services.map((svc, i) => (
+                <a key={i} className="arki-footer-link" onClick={() => go(i)}>
+                  {svc.short}
+                </a>
+              ))}
             </div>
           </div>
         </div>
-        <div className="arki-footer-bottom">
-          © 2025 ARKI Environmental Services. All rights reserved.
-        </div>
+        <div className="arki-footer-bottom">{footer.copyright}</div>
       </footer>
     </div>
   );

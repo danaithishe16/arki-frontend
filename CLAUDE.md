@@ -43,8 +43,13 @@ prefixed `ax-`); API calls go through `lib/api.ts`. New console pages: add the r
 
 - TypeScript strict; components in PascalCase files under `components/`; shadcn/ui primitives in `components/ui/`.
 - Path alias `@/` = repo root.
-- Contact form: `formEndpoint` in `components/arki-site.tsx`. Empty = opens the visitor's email app; set it to
-  `https://<api-host>/api/v1/public/contact` to use the backend (body: `name, email, phone, subject, message`).
+- Website text and photos: edited in the console (Website content), served by `GET /public/site-content`. To add a
+  field, change three places together: the backend schema (`app/modules/cms/content.py`), the section type and
+  `DEFAULT_CONTENT` / `SECTIONS` in `lib/site-content.ts`, and where `components/arki-site.tsx` shows it.
+- Contact form: posts to `${NEXT_PUBLIC_API_URL}/public/contact` (body: `name, email, phone, subject, message` +
+  empty honeypot `website`); messages land in the console's Messages inbox.
+- Console colours are the logo's own (`--ax-*` tokens at the top of `console.css`): navy `#0c2a41`, blue
+  `#0b89c6`, green `#65a721`, grey `#73817f`. Use the tokens, not new hex values.
 - Legacy components (`about.tsx`, `header.tsx`, `hero.tsx`, `services.tsx`, `contact.tsx`, `footer.tsx`,
   `how-it-works.tsx`, `why-choose-us.tsx`, `theme-provider.tsx`) are **not used** by the current page. Do not edit
   them to change the site; remove them only when asked.

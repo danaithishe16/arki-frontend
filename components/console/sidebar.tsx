@@ -11,6 +11,11 @@ import { initials, useAuth } from "@/lib/auth"
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const pathname = usePathname() ?? ""
   const { user, can } = useAuth()
+  // The most specific item wins: on /website/messages only "Messages" is active, not "Website content" too.
+  const activeHref = NAV.flatMap((g) => g.items)
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname.startsWith(href + "/"))
+    .sort((a, b) => b.length - a.length)[0]
 
   return (
     <aside className={"ax-sidebar" + (open ? " open" : "")} aria-label="Main navigation">
@@ -27,7 +32,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
             <nav className="ax-nav">
               {items.map((item) => {
                 const Icon = item.icon
-                const active = pathname === item.href || pathname.startsWith(item.href + "/")
+                const active = item.href === activeHref
                 if (!item.ready) {
                   return (
                     <span key={item.href} className="ax-nav-item disabled" aria-disabled="true">

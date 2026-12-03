@@ -8,17 +8,30 @@
 | Build | `output: "export"` → static HTML/CSS/JS in `out/`, images unoptimised |
 | Entry | `app/layout.tsx` (fonts Bricolage Grotesque + Manrope, metadata, Vercel Analytics) → `app/page.tsx` → `components/arki-site.tsx` |
 | Styling | `components/arki-site.css` (scoped under `.arki-root`) + `app/globals.css` |
-| Sections | `#top` hero · `#services` (service detail views from the `SERVICES` array) · `#about` · `#how` · `#gallery` · `#contact` |
+| Sections | `#top` hero · `#services` (from `GET /public/services`, the `SERVICES` array as fallback) · `#about` · `#why` · `#how` · `#gallery` · `#contact` · `#footer` |
 | Assets | `public/` (logos, hero, gallery, service photos) |
-| Contact form | Fields `name, email, phone, subject, message`; `formEndpoint` empty → `mailto:`; set → `POST` JSON to backend |
-| Backend calls | Console only (see "Staff console" below); the website itself makes none yet |
+| Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/site-content.ts` fills any section never published |
+| Contact form | Fields `name, email, phone, subject, message` + hidden honeypot `website` → `POST /public/contact`; saved to the console's Messages inbox; `429 TOO_MANY_MESSAGES` after 5 per address in 10 minutes |
+| Backend calls | Website: site content, services, contact form (all public). Console: see "Staff console" below |
 
 ```mermaid
 flowchart LR
   V[Visitor] --> S[Static site<br/>out/]
-  S -- contact form, when formEndpoint is set --> API[arki-backend<br/>POST /api/v1/public/contact]
-  S -- otherwise --> M[Visitor's email app]
+  S -- on load --> C[GET /public/site-content<br/>GET /public/services]
+  S -- contact form --> F[POST /public/contact]
+  F --> I[Console: Messages inbox]
+  E[Staff: Website content] -- save draft / publish --> C
 ```
+
+**How website content reaches visitors.**
+1. `app/page.tsx` (server component) fetches content and services at **build time** (3 s timeout; defaults if the
+   API is down), so the exported HTML already has the text search engines read.
+2. In the browser, `components/arki-site.tsx` fetches them again on load, so a change published in the console shows
+   without a rebuild.
+3. `/?preview=1` (opened from the console's Preview button) loads **drafts** with `GET /cms/preview` (staff cookie)
+   and shows a "Preview" bar; the public never sees drafts.
+4. Each section from the API is merged over `DEFAULT_CONTENT` (`mergeContent`), so a missing field never breaks the page.
+5. Uploaded photos live on the API at `/media/<file>`; `mediaUrl()` adds the API origin. Built-in photos stay in `public/`.
 
 ## Staff console (sign-in, dashboard)
 
@@ -35,6 +48,10 @@ call the API from the browser with the httpOnly cookies.
 | `/users/view?id=<uuid>` | `app/(console)/(app)/users/view/page.tsx` → `components/console/access/user-detail.tsx` | Details, roles (tick and save), recent activity, account actions (activate/deactivate, reset password, sign out everywhere, delete) |
 | `/roles` | `app/(console)/(app)/roles/page.tsx` → `components/console/access/role-list.tsx` | Role cards with permission meter and people count, "New role" drawer |
 | `/roles/view?id=<uuid>` | `app/(console)/(app)/roles/view/page.tsx` → `components/console/access/role-detail.tsx` | Permission editor (module → resource → action switches, save bar), people with the role, edit, delete |
+| `/audit-log` | `app/(console)/(app)/audit-log/page.tsx` → `components/console/audit/audit-log.tsx` | Every recorded change grouped by day; filters (person, area, action, dates); drawer with before/after table and a link to the record |
+| `/website?section=<key>` | `app/(console)/(app)/website/page.tsx` → `components/console/website/content-editor.tsx` | Section list with live/draft status; form per section; save draft, preview, publish, history (restore), discard |
+| `/website/messages` | `app/(console)/(app)/website/messages/page.tsx` → `components/console/website/messages.tsx` | Contact-form inbox: New / Read / Archived, search, reply by email, archive, delete (`?open=<id>`) |
+| `/website/media` | `app/(console)/(app)/website/media/page.tsx` → `components/console/website/media-library.tsx` | Photo library: drag-and-drop upload, description, copy link, delete (refused while a section uses it) |
 
 ```
 app/(console)/layout.tsx        console.css + AuthProvider, noindex
@@ -48,6 +65,8 @@ components/console/
   ui.tsx          shared blocks: PageHeader, Panel, Field, Drawer (portal to <body>), Pagination, Empty, Skel
   customers/      customer-list.tsx, customer-form.tsx (create/edit), customer-detail.tsx
   access/         user-list, user-form, user-detail, role-list, role-form, role-detail
+  audit/          audit-log.tsx
+  website/        content-editor, field-editor (form from SECTIONS), media-library (+ ImagePicker), messages
   brand-mark.tsx  logo tile + splash
   console.css     design system, every class prefixed ax-
 lib/api.ts        the only fetch wrapper: credentials, X-Client-Type, refresh-once on 401, ApiError
@@ -56,6 +75,7 @@ lib/use-api.ts    useApi(path, query) for one GET in a component; reload() after
 lib/customers.ts  labels and permission keys for the customer screens, cleanBody() ("" → null)
 lib/access.ts     identity permission keys, permission labels/grouping, password check, temporary passwords
 lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
+lib/site-content.ts  website sections: types, DEFAULT_CONTENT, SECTIONS (editor fields), ICONS, mediaUrl()
 ```
 
 | Dashboard block | API call | Permission |
@@ -117,10 +137,25 @@ Rules the screens follow:
   person must choose their own at the next sign-in (`must_change_password`).
 - **Phone numbers** are sent without spaces (`0911 22 33 44` → `0911223344`) to match the API pattern.
 
+### Audit log and website screens
+
+| Action | API call | Permission |
+| --- | --- | --- |
+| Audit log list | `GET /audit-logs?actor_id=&entity=&action=&date_from=&date_to=&page=` | `arki.identity.audit-log.read` |
+| Audit filter choices | `GET /audit-logs/filters` → `{entities, actions}` | `…audit-log.read` |
+| Sections (draft + published) | `GET /cms/sections` | `arki.cms.page.update` |
+| Save draft | `PUT /cms/sections/{key} {content}` (`422` errors shown under each field) | `…page.update` |
+| Publish / discard draft | `POST /cms/sections/{key}/publish`, `POST …/discard` | `arki.cms.content.publish` / `…page.update` |
+| History / restore | `GET /cms/sections/{key}/versions`, `POST …/versions/{n}/restore` (into the draft) | `…page.update` |
+| Preview drafts | `GET /cms/preview` (used by `/?preview=1`) | `…page.update` |
+| Photos | `GET/POST /cms/media` (multipart `file`, `alt`), `PUT/DELETE /cms/media/{id}` (`409 MEDIA_IN_USE`) | `…page.update` |
+| Messages | `GET /cms/messages?status=&q=`, `GET /cms/messages/counts`, `GET/PUT/DELETE /cms/messages/{id}` | `arki.cms.message.read` / `…message.update` |
+
 **API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
 
-**Design:** brand colours from the logo — ink `#06222a`, blue `#1195b2`, aqua `#3cc4de`, leaf `#56b947`,
-ivory `#f6f5f0`; accent gradient blue → green; Bricolage Grotesque for headings, Manrope for text. The
+**Design:** colours taken exactly from `public/arki-logo.png` — navy `#0c2a41` (the "Arki" text), blue
+`#0b89c6` (the drop), green `#65a721` (the leaf), grey `#73817f` (the gear); white page background (like the
+website); content uses the full width; accent gradient blue → green; Bricolage Grotesque for headings, Manrope for text. The
 sidebar becomes a drawer below 960 px.
 
 ## Target: website + portal + admin + field app (from the proposal)

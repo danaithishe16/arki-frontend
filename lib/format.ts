@@ -53,6 +53,15 @@ const ACTION_LABELS: Record<string, string> = {
   "role.permissions_remove": "Role permissions removed",
   "role.users_assign": "Users added to role",
   "service.form_schema.save": "Booking form saved",
+  "cms.section_save": "Website draft saved",
+  "cms.section_publish": "Website section published",
+  "cms.section_discard": "Website draft discarded",
+  "cms.section_restore": "Website version restored",
+  "cms.media_upload": "Image uploaded",
+  "cms.media_update": "Image details changed",
+  "cms.media_delete": "Image deleted",
+  "cms.message_update": "Website message updated",
+  "cms.message_delete": "Website message deleted",
 }
 
 /** Audit action → readable sentence: "customer.contact.create" → "Customer contact created". */

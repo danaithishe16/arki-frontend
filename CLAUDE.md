@@ -11,6 +11,11 @@ TypeScript and Tailwind 4, exported as static HTML (`output: "export"`). The API
 Today the whole site is one page: `app/page.tsx` → `components/arki-site.tsx` (+ `arki-site.css`), with
 sections `#top` (hero), `#services`, `#about`, `#how`, `#gallery`, `#contact`.
 
+The staff console has started under `app/(console)/`: `/login` and `/dashboard` (see `docs/architecture.md`,
+"Staff console"). Console components are in `components/console/`, styled only by `console.css` (classes
+prefixed `ax-`); API calls go through `lib/api.ts`. New console pages: add the route under
+`app/(console)/(app)/`, set `ready: true` on its item in `components/console/nav.ts`.
+
 ## Hard rules
 
 1. **The website stays as it is** unless a change is asked for. Do not restyle, reorder sections or rewrite
@@ -46,7 +51,7 @@ sections `#top` (hero), `#services`, `#about`, `#how`, `#gallery`, `#contact`.
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # http://localhost:3000 (console: /login, needs the backend on :8000)
 npm run build    # static site in out/
 npm run lint
 ```

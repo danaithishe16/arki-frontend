@@ -1,0 +1,80 @@
+/**
+ * Console navigation: one list drives the sidebar AND the breadcrumbs.
+ *
+ * `permission`: the item is shown only when the user has it (GET /me returns the keys). The API still checks
+ * every call; hiding is only for a clean UI. `ready: false` = page not built yet (shown greyed with "Soon").
+ */
+
+import {
+  ClipboardList,
+  Droplets,
+  FlaskConical,
+  LayoutDashboard,
+  type LucideIcon,
+  Receipt,
+  ScrollText,
+  ShieldCheck,
+  UserCog,
+  Users,
+} from "lucide-react"
+
+export interface NavItem {
+  href: string
+  label: string
+  icon: LucideIcon
+  permission?: string
+  ready: boolean
+}
+
+export interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+export const NAV: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true }],
+  },
+  {
+    label: "Operations",
+    items: [
+      { href: "/customers", label: "Customers", icon: Users, permission: "arki.customers.customer.read", ready: false },
+      { href: "/services", label: "Services", icon: Droplets, permission: "arki.services.service.read", ready: false },
+      {
+        href: "/requests",
+        label: "Service requests",
+        icon: ClipboardList,
+        permission: "arki.requests.service-request.read",
+        ready: false,
+      },
+      { href: "/lab", label: "Laboratory", icon: FlaskConical, permission: "arki.lab.sample.create", ready: false },
+      {
+        href: "/finance",
+        label: "Finance",
+        icon: Receipt,
+        permission: "arki.finance.quotation.create",
+        ready: false,
+      },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { href: "/users", label: "Users", icon: UserCog, permission: "arki.identity.user.read", ready: false },
+      { href: "/roles", label: "Roles & permissions", icon: ShieldCheck, permission: "arki.identity.role.read", ready: false },
+      {
+        href: "/audit-log",
+        label: "Audit log",
+        icon: ScrollText,
+        permission: "arki.identity.audit-log.read",
+        ready: false,
+      },
+    ],
+  },
+]
+
+/** Breadcrumb label for each path segment. Unknown segments are shown as-is (e.g. an id or code). */
+export const SEGMENT_LABELS: Record<string, string> = Object.fromEntries(
+  NAV.flatMap((g) => g.items).map((item) => [item.href.slice(1), item.label]),
+)

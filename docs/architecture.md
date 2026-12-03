@@ -1,6 +1,6 @@
 # Frontend architecture
 
-## Today: static marketing website
+## Today: static website + staff console
 
 | Item | Value |
 | --- | --- |
@@ -11,7 +11,7 @@
 | Sections | `#top` hero · `#services` (service detail views from the `SERVICES` array) · `#about` · `#how` · `#gallery` · `#contact` |
 | Assets | `public/` (logos, hero, gallery, service photos) |
 | Contact form | Fields `name, email, phone, subject, message`; `formEndpoint` empty → `mailto:`; set → `POST` JSON to backend |
-| Backend calls | None yet |
+| Backend calls | Console only (see "Staff console" below); the website itself makes none yet |
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,49 @@ flowchart LR
   S -- contact form, when formEndpoint is set --> API[arki-backend<br/>POST /api/v1/public/contact]
   S -- otherwise --> M[Visitor's email app]
 ```
+
+## Staff console (sign-in, dashboard)
+
+The first console screens live next to the website in the same static export. They are client components that
+call the API from the browser with the httpOnly cookies.
+
+| Route | File | What it shows |
+| --- | --- | --- |
+| `/login` | `app/(console)/login/page.tsx` → `components/console/login-screen.tsx` | Split screen: brand photo + sign-in form. Redirects to `?next=` (same-site paths only) or `/dashboard` |
+| `/dashboard` | `app/(console)/(app)/dashboard/page.tsx` → `components/console/dashboard.tsx` | Greeting hero, 4 KPI cards, latest customers, service catalogue, quick actions, recent activity |
+
+```
+app/(console)/layout.tsx        console.css + AuthProvider, noindex
+app/(console)/(app)/layout.tsx  AppShell: auth guard, sidebar, topbar with breadcrumbs
+components/console/
+  app-shell.tsx   redirects anonymous users to /login?next=...
+  sidebar.tsx     NAV filtered by user.permissions; items not built yet show "Soon"
+  topbar.tsx      breadcrumbs, fiscal-year chip, user menu (sign out)
+  breadcrumbs.tsx built from the URL; labels from nav.ts SEGMENT_LABELS
+  nav.ts          one list drives the sidebar and the breadcrumbs
+  brand-mark.tsx  logo tile + splash
+  console.css     design system, every class prefixed ax-
+lib/api.ts        the only fetch wrapper: credentials, X-Client-Type, refresh-once on 401, ApiError
+lib/auth.tsx      AuthProvider / useAuth(): status, user, login, logout, can(permission)
+lib/use-api.ts    useApi(path, query) for one GET in a component
+lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
+```
+
+| Dashboard block | API call | Permission |
+| --- | --- | --- |
+| Hero | `GET /me` (from `useAuth`) | none |
+| Customers KPI + latest customers | `GET /customers` (`page_size=1` for counts by `status`) | `arki.customers.customer.read` |
+| Active services KPI + catalogue | `GET /services?is_active=true` | `arki.services.service.read` |
+| Staff accounts | `GET /users?user_type=staff&page_size=1` | `arki.identity.user.read` |
+| Recorded changes + recent activity | `GET /audit-logs` | `arki.identity.audit-log.read` |
+
+A block whose permission is missing is not requested and not shown.
+
+**API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
+
+**Design:** brand colours from the logo — ink `#06222a`, blue `#1195b2`, aqua `#3cc4de`, leaf `#56b947`,
+ivory `#f6f5f0`; accent gradient blue → green; Bricolage Grotesque for headings, Manrope for text. The
+sidebar becomes a drawer below 960 px.
 
 ## Target: website + portal + admin + field app (from the proposal)
 

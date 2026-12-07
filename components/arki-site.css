@@ -33,7 +33,40 @@
   font-family: var(--font-manrope), "Manrope", sans-serif;
 }
 
-/* ---- keyframes (verbatim) ---- */
+/* ---- keyframes ---- */
+@keyframes arki-in {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes arki-kenburns {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes arki-cue {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -84,20 +117,19 @@
    AND the hover-lift both work; hover rules are declared later so they win. ---- */
 .arki-root .reveal {
   opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 0.8s ease,
-    transform 0.8s ease;
 }
-.arki-root .reveal.in {
+.arki-root .reveal[data-shown] {
   opacity: 1;
-  transform: none;
+  /* `backwards` keeps the start frame during the delay but leaves no transform afterwards, so the
+     hover lifts below still work. --i (set inline) staggers cards in a grid. */
+  animation: arki-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
 }
-.arki-root .reveal.d1 {
-  transition-delay: 0.1s;
+.arki-root .reveal.d1[data-shown] {
+  animation-delay: 0.12s;
 }
-.arki-root .reveal.d2 {
-  transition-delay: 0.2s;
+.arki-root .reveal.d2[data-shown] {
+  animation-delay: 0.24s;
 }
 
 /* load-time rise (elements with no hover) */
@@ -361,73 +393,93 @@
   margin: 0 auto 56px;
 }
 
-/* ============================================================ HERO */
+/* ============================================================ HERO
+   Full-width photo (CMS hero image) with a slow zoom, a dark-teal shade for readable white text, and glass
+   cards. The photo moves slower than the page (data-parallax) and the text fades as it scrolls away
+   (--hero-p, set by the parallax effect in arki-site.tsx). */
 .arki-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(160deg, #f1f9f4 0%, #ffffff 45%, #eaf6f9 100%);
+  isolation: isolate;
+  min-height: min(88vh, 860px);
+  display: flex;
+  align-items: center;
+  background: #0b3540;
+  color: #ffffff;
 }
-.arki-hero-blob-1 {
+.arki-hero-bg {
   position: absolute;
-  top: -120px;
-  right: -120px;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(86, 185, 71, 0.14), transparent 70%);
+  inset: -12% 0;
+  z-index: -2;
+  will-change: transform;
 }
-.arki-hero-blob-2 {
+.arki-hero-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: arki-kenburns 24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.arki-hero-shade {
   position: absolute;
-  bottom: -160px;
-  left: -100px;
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(17, 149, 178, 0.12),
-    transparent 70%
-  );
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(7, 37, 46, 0.9) 0%,
+      rgba(7, 37, 46, 0.72) 38%,
+      rgba(7, 37, 46, 0.28) 72%,
+      rgba(7, 37, 46, 0.12) 100%
+    ),
+    linear-gradient(0deg, rgba(7, 37, 46, 0.55) 0%, transparent 40%);
 }
 .arki-hero-inner {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 84px 24px 96px;
+  padding: 96px 24px 120px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 64px;
-  align-items: center;
+  align-items: end;
   position: relative;
+  opacity: calc(1 - var(--hero-p, 0) * 1.4);
+  transform: translateY(calc(var(--hero-p, 0) * 70px));
 }
 .arki-hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(17, 149, 178, 0.09);
-  color: #0e7d96;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(17, 149, 178, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 .arki-hero-badge-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #56b947;
+  background: #7fd66e;
+  box-shadow: 0 0 0 4px rgba(127, 214, 110, 0.25);
 }
 .arki-hero-title {
   font-family: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
-  font-size: clamp(36px, 5.5vw, 60px);
+  font-size: clamp(38px, 6vw, 72px);
   font-weight: 800;
-  line-height: 1.06;
+  line-height: 1.02;
   margin: 26px 0 22px;
-  color: #0b3540;
-  letter-spacing: -0.02em;
+  color: #ffffff;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.18);
 }
 .arki-grad {
   background: linear-gradient(90deg, #56b947, #1195b2);
@@ -435,12 +487,15 @@
   background-clip: text;
   color: transparent;
 }
+.arki-hero .arki-grad {
+  background-image: linear-gradient(90deg, #8be07a, #62d2ec);
+}
 .arki-hero-desc {
-  font-size: 17.5px;
+  font-size: 18px;
   line-height: 1.7;
-  color: #4a6a72;
-  margin: 0 0 36px;
-  max-width: 480px;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0 0 38px;
+  max-width: 520px;
   text-wrap: pretty;
 }
 .arki-hero-actions {
@@ -458,8 +513,8 @@
   border-radius: 12px;
   box-shadow: 0 10px 24px rgba(17, 149, 178, 0.32);
   transition:
-    transform 0.25s,
-    box-shadow 0.25s;
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s;
 }
 .arki-root .arki-btn-ghost {
   display: inline-block;
@@ -471,99 +526,99 @@
   border-radius: 12px;
   border: 1.5px solid rgba(11, 53, 64, 0.16);
   transition:
-    transform 0.25s,
-    border-color 0.25s;
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s;
 }
-.arki-hero-media {
-  position: relative;
+.arki-root .arki-hero .arki-btn-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
-.arki-hero-media-frame {
-  position: absolute;
-  inset: 22px -22px -22px 22px;
-  border-radius: 26px;
-  background: linear-gradient(
-    135deg,
-    rgba(86, 185, 71, 0.18),
-    rgba(17, 149, 178, 0.18)
-  );
-  z-index: 0;
+.arki-hero-glass {
+  display: grid;
+  gap: 14px;
+  justify-items: end;
 }
-.arki-hero-media-img {
-  position: relative;
-  height: 440px;
-  border-radius: 26px;
-  overflow: hidden;
-  box-shadow: 0 30px 60px rgba(11, 53, 64, 0.18);
-  z-index: 1;
+.arki-hero-stat,
+.arki-hero-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.18);
 }
-.arki-hero-media-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.arki-hero-stat {
+  border-radius: 22px;
+  padding: 20px 28px;
+  animation: drift 6s ease-in-out infinite;
 }
-.arki-hero-badge-float {
-  position: absolute;
-  bottom: -26px;
-  left: -26px;
-  z-index: 2;
-  background: linear-gradient(135deg, #56b947, #3e9a32);
-  color: white;
-  border-radius: 20px;
-  padding: 18px 26px;
-  box-shadow: 0 18px 36px rgba(62, 154, 50, 0.4);
-  animation: drift 5s ease-in-out infinite;
-}
-.arki-hero-badge-float .big {
+.arki-hero-stat .big {
   display: block;
   font-family: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
-  font-size: 32px;
+  font-size: 44px;
   font-weight: 800;
   line-height: 1;
+  color: #8be07a;
 }
-.arki-hero-badge-float .small {
+.arki-hero-stat .small {
   display: block;
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.9;
-  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 6px;
 }
 .arki-hero-chip {
-  position: absolute;
-  top: 24px;
-  right: -18px;
-  z-index: 2;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
   border-radius: 16px;
   padding: 12px 18px;
-  box-shadow: 0 12px 28px rgba(11, 53, 64, 0.14);
   display: flex;
   align-items: center;
   gap: 10px;
-  animation: drift 6s 0.8s ease-in-out infinite;
+  animation: drift 7s 0.8s ease-in-out infinite;
 }
 .arki-hero-chip-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: rgba(17, 149, 178, 0.1);
+  background: rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1195b2;
+  color: #8be07a;
 }
 .arki-hero-chip-text {
   font-size: 13px;
   font-weight: 800;
-  color: #0b3540;
+  color: #ffffff;
 }
 .arki-hero-chip-text span {
   font-weight: 600;
-  color: #6c8890;
+  color: rgba(255, 255, 255, 0.75);
   font-size: 11.5px;
+}
+.arki-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 26px;
+  height: 42px;
+  margin-left: -13px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  opacity: calc(1 - var(--hero-p, 0) * 4);
+}
+.arki-scroll-cue span {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #ffffff;
+  animation: arki-cue 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 /* ============================================================ SERVICES */
@@ -583,9 +638,9 @@
   flex-direction: column;
   gap: 16px;
   transition:
-    transform 0.35s,
-    box-shadow 0.35s,
-    border-color 0.35s;
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.4s;
 }
 .arki-svc-card-bar {
   position: absolute;
@@ -1013,8 +1068,8 @@
   overflow: hidden;
   box-shadow: 0 12px 30px rgba(11, 53, 64, 0.08);
   transition:
-    transform 0.3s,
-    box-shadow 0.3s;
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .arki-gallery-item img {
   width: 100%;
@@ -1221,7 +1276,8 @@
   padding: 0 24px;
   position: relative;
 }
-.arki-detail-back {
+/* `.arki-root a` (teal) would win over a single class here, hiding the link on the teal header */
+.arki-root a.arki-detail-back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1231,7 +1287,7 @@
   cursor: pointer;
   margin-bottom: 36px;
 }
-.arki-detail-back:hover {
+.arki-root a.arki-detail-back:hover {
   color: white;
 }
 .arki-detail-icon {
@@ -1538,6 +1594,202 @@
   }
 }
 
+/* ============================================================ PHOTO-LED LOOK
+   Service-card photos, the parallax mission band, gallery captions and the service-page photo. */
+.arki-svc-card-photo {
+  position: relative;
+  height: 190px;
+  margin: -34px -28px 0;
+  overflow: hidden;
+  background: #dfeef1;
+}
+.arki-svc-card-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 37, 46, 0.35), transparent 45%);
+}
+.arki-svc-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.04);
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.arki-root .arki-svc-card:hover .arki-svc-card-photo img {
+  transform: scale(1.12);
+}
+.arki-svc-card .arki-svc-card-bar {
+  z-index: 2;
+}
+.arki-svc-card .arki-svc-card-num {
+  z-index: 1;
+  color: rgba(255, 255, 255, 0.82);
+}
+.arki-svc-card .arki-svc-card-icon {
+  position: relative;
+  z-index: 1;
+  margin-top: -44px;
+  border: 4px solid #ffffff;
+  box-sizing: content-box;
+}
+
+.arki-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 64vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 120px 24px;
+  color: #ffffff;
+  text-align: center;
+  background: #0b3540;
+}
+.arki-band-bg {
+  position: absolute;
+  inset: -22% 0;
+  z-index: -2;
+  will-change: transform;
+}
+.arki-band-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.arki-band-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(7, 37, 46, 0.48),
+      rgba(7, 37, 46, 0.76)
+    ),
+    linear-gradient(90deg, rgba(17, 149, 178, 0.25), rgba(86, 185, 71, 0.2));
+}
+.arki-band-inner {
+  max-width: 860px;
+}
+.arki-band-eyebrow {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8be07a;
+  margin-bottom: 18px;
+}
+.arki-band-text {
+  margin: 0;
+  font-family: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
+  font-size: clamp(24px, 3.4vw, 40px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.arki-gallery-item {
+  position: relative;
+  margin: 0;
+}
+.arki-gallery-item img {
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.arki-root .arki-gallery-item:hover img {
+  transform: scale(1.08);
+}
+.arki-gallery-item figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 40px 18px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(0deg, rgba(7, 37, 46, 0.78), transparent);
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.arki-root .arki-gallery-item:hover figcaption,
+.arki-root .arki-gallery-item:focus-within figcaption {
+  opacity: 1;
+  transform: none;
+}
+
+.arki-detail-hero-photo {
+  position: absolute;
+  inset: -15% 0;
+  width: 100%;
+  height: 130%;
+  object-fit: cover;
+  opacity: 0.22;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .arki-hero {
+    min-height: 0;
+  }
+  .arki-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 72px 18px 96px;
+  }
+  .arki-hero-glass {
+    justify-items: start;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+  .arki-hero-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(7, 37, 46, 0.7),
+      rgba(7, 37, 46, 0.88)
+    );
+  }
+}
+@media (max-width: 520px) {
+  .arki-hero-glass {
+    grid-auto-flow: row;
+  }
+  .arki-hero-stat .big {
+    font-size: 34px;
+  }
+  .arki-band {
+    min-height: 0;
+    padding: 88px 20px;
+  }
+}
+
+/* People who ask for less motion: no zoom, parallax, drift or rise — everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .arki-root *,
+  .arki-root *::before,
+  .arki-root *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .arki-root .reveal {
+    opacity: 1 !important;
+  }
+  .arki-hero-inner,
+  .arki-scroll-cue {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ============================================================ FOOTER */
 .arki-footer {
   background: #0b3540;
@@ -1638,7 +1890,7 @@
 }
 
 /* ============================================================ HOVER STATES
-   (declared last so they win over .reveal.in on equal specificity) */
+   (declared last; the reveal sets no transform, so these lifts work on revealed cards too) */
 .arki-root .arki-nav-link:hover {
   color: #1195b2;
 }
@@ -1808,10 +2060,6 @@
   .arki-container {
     padding: 0 18px;
   }
-  .arki-hero-inner {
-    padding: 52px 18px 64px;
-    gap: 44px;
-  }
   .arki-contact-grid {
     padding: 0 18px;
   }
@@ -1864,13 +2112,10 @@
     justify-content: center;
   }
   .arki-hero-title {
-    font-size: clamp(30px, 8vw, 44px);
+    font-size: clamp(34px, 9vw, 46px);
   }
   .arki-flip-card {
     height: 380px;
-  }
-  .arki-hero-media-img {
-    height: 360px;
   }
   .arki-about-media-img {
     height: 320px;

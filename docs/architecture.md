@@ -8,8 +8,10 @@
 | Build | `output: "export"` → static HTML/CSS/JS in `out/`, images unoptimised |
 | Entry | `app/layout.tsx` (fonts Bricolage Grotesque + Manrope, metadata, Vercel Analytics) → `app/page.tsx` → `components/arki-site.tsx` |
 | Styling | `components/arki-site.css` (scoped under `.arki-root`) + `app/globals.css` |
-| Sections | `#top` hero · `#services` (from `GET /public/services`, the `SERVICES` array as fallback) · `#about` · `#why` · `#how` · `#gallery` · `#contact` · `#footer` |
-| Assets | `public/` (logos, hero, gallery, service photos) |
+| Sections | `#top` hero · `#services` (from `GET /public/services`, the `SERVICES` array as fallback) · `#about` · mission band · `#why` · `#how` · `#gallery` · `#contact` · `#footer` |
+| Look | Photo-led. Hero: full-width CMS hero photo (default `public/arki-hero-wide.webp`) with a slow zoom, dark-teal shade, white text and glass stat/chip cards. Service cards and service pages show a work photo per service code (`SERVICE_PHOTOS` in `arki-site.tsx`; unknown codes get one by position). A parallax band (`public/arki-band.webp`) shows `about.mission` before `#why`. Gallery photos show their alt text as a caption on hover |
+| Motion | Scroll reveal: an IntersectionObserver sets `data-shown` on `.reveal` elements and the CSS plays `arki-in` (rise + fade + un-blur), staggered by the inline `--i`. Parallax: elements with `data-parallax="<speed>"` are moved once per animation frame; the hero text fades with `--hero-p`. With `prefers-reduced-motion` all of it is off and everything is simply shown |
+| Assets | `public/` (logos, hero, gallery, service photos `arki-svc-*.webp`, band photo `arki-band.webp`) |
 | Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/site-content.ts` fills any section never published |
 | Contact form | Fields `name, email, phone, subject, message` + hidden honeypot `website` → `POST /public/contact`; saved to the console's Messages inbox; `429 TOO_MANY_MESSAGES` after 5 per address in 10 minutes |
 | Booking form | On each service page (`components/site-booking.tsx`): name, phone, email + the service's booking-form questions from `GET /public/services` (`form`) + honeypot `website` → `POST /public/service-requests`; shows the request number. An unknown phone becomes a "lead" customer. `429 TOO_MANY_REQUESTS` after 5 bookings per address in 10 minutes. Only shown for services that came from the API (not the built-in fallback) |

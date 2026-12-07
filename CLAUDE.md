@@ -9,7 +9,8 @@ TypeScript and Tailwind 4, exported as static HTML (`output: "export"`). The API
 (`arki-backend`, FastAPI); this repo only presents data and calls that API over HTTP.
 
 Today the whole site is one page: `app/page.tsx` → `components/arki-site.tsx` (+ `arki-site.css`), with
-sections `#top` (hero), `#services`, `#about`, `#how`, `#gallery`, `#contact`.
+sections `#top` (hero), `#services`, `#about`, mission band, `#why`, `#how`, `#gallery`, `#contact`. The look and motion
+(photos, reveal, parallax, reduced motion) are described in `docs/architecture.md`.
 
 The staff console has started under `app/(console)/`: `/login` and `/dashboard` (see `docs/architecture.md`,
 "Staff console"). Console components are in `components/console/`, styled only by `console.css` (classes

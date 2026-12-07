@@ -136,7 +136,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       "Committed to expanding its footprint in the WASH and environmental sector through innovation, digital solutions, and strategic partnerships.",
     primary_cta: "Explore Our Services",
     secondary_cta: "Contact the Team",
-    image: "/arki-hero.webp",
+    image: "/arki-hero-wide.webp",
     stat_value: "100%",
     stat_label: "Compliant",
     chip_title: "Certified & Safe",

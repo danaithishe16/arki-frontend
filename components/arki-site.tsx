@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import SiteBooking, { type BookingForm } from "@/components/site-booking";
 import "./arki-site.css";
@@ -44,6 +44,8 @@ type Service = {
   benefits: string[];
   /** Set for services from the backend catalogue: the booking form is shown only for those. */
   code?: string;
+  /** Photo on the service card and the service page (by service code, see SERVICE_PHOTOS). */
+  photo?: string;
   form?: BookingForm | null;
 };
 
@@ -157,6 +159,18 @@ const SERVICE_ICONS: Record<string, string[]> = {
   "facility-management": SERVICES[3].iconPaths,
 };
 
+/* Real Arki work photos for the service cards and service pages (public/, compressed to webp).
+   A service the list does not know gets one of them by its position. */
+const SERVICE_PHOTOS: Record<string, string> = {
+  "cleaning-disinfection": "/arki-svc-cleaning.webp",
+  "water-quality": "/arki-svc-quality.webp",
+  consultancy: "/arki-svc-consultancy.webp",
+  "facility-management": "/arki-svc-facility.webp",
+};
+const PHOTO_ORDER = Object.values(SERVICE_PHOTOS);
+const photoFor = (svc: Service, i: number) =>
+  svc.photo ?? PHOTO_ORDER[i % PHOTO_ORDER.length];
+
 export function toServices(
   list: PublicService[] | null | undefined,
 ): Service[] | null {
@@ -170,6 +184,7 @@ export function toServices(
     provides: svc.provides.map((x) => x.en),
     benefits: svc.benefits.map((x) => x.en),
     code: svc.code,
+    photo: SERVICE_PHOTOS[svc.code],
     form: svc.form ?? null,
   }));
 }
@@ -286,7 +301,9 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /* ---- scroll-reveal (IntersectionObserver mirrors animation-timeline: view()) ---- */
+  /* ---- scroll-reveal: an element gets `data-shown` when it scrolls into view; the CSS then plays a soft
+     rise + fade + un-blur (arki-in). An attribute, not a class: a React re-render that rewrites className
+     (a flip card toggling `flipped`) cannot wipe it. No inline transform, so the hover lift still works. ---- */
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -295,20 +312,52 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
-            // Set inline styles (not a class) so a later React re-render that
-            // rewrites className — e.g. a flip card toggling `flipped` — cannot
-            // wipe the revealed state and make the element disappear.
-            const el = e.target as HTMLElement;
-            el.style.opacity = "1";
-            el.style.transform = "none";
-            io.unobserve(el);
+            e.target.setAttribute("data-shown", "");
+            io.unobserve(e.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
+  }, [page]);
+
+  /* ---- parallax: photos marked data-parallax="0.3" move slower than the page, and the hero text fades as
+     it scrolls away (--hero-p 0 -> 1). One update per frame; off for people who ask for reduced motion. ---- */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const vh = window.innerHeight;
+      root.querySelectorAll<HTMLElement>("[data-parallax]").forEach((el) => {
+        const box = (el.parentElement ?? el).getBoundingClientRect();
+        if (box.bottom < -200 || box.top > vh + 200) return;
+        const speed = Number(el.dataset.parallax) || 0.2;
+        const shift = -(box.top + box.height / 2 - vh / 2) * speed;
+        el.style.transform = "translate3d(0, " + shift.toFixed(1) + "px, 0)";
+      });
+      const hero = root.querySelector<HTMLElement>(".arki-hero");
+      if (hero) {
+        const box = hero.getBoundingClientRect();
+        const p = Math.min(1, Math.max(0, -box.top / box.height));
+        hero.style.setProperty("--hero-p", p.toFixed(3));
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [page]);
 
   /* ---- deferred smooth scroll after returning to home ---- */
@@ -669,8 +718,14 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
         <>
           {/* ---------------- HERO ---------------- */}
           <header id="top" className="arki-hero">
-            <div className="arki-hero-blob-1" />
-            <div className="arki-hero-blob-2" />
+            <div
+              className="arki-hero-bg"
+              data-parallax="0.32"
+              aria-hidden="true"
+            >
+              <img src={mediaUrl(hero.image)} alt="" fetchPriority="high" />
+            </div>
+            <div className="arki-hero-shade" aria-hidden="true" />
             <div className="arki-hero-inner">
               <div className="rise-a">
                 <span className="arki-hero-badge">
@@ -706,12 +761,8 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                   </a>
                 </div>
               </div>
-              <div className="arki-hero-media rise-b">
-                <div className="arki-hero-media-frame" />
-                <div className="arki-hero-media-img">
-                  <img src={mediaUrl(hero.image)} alt="" />
-                </div>
-                <div className="arki-hero-badge-float">
+              <div className="arki-hero-glass rise-b">
+                <div className="arki-hero-stat">
                   <span className="big">{hero.stat_value}</span>
                   <span className="small">{hero.stat_label}</span>
                 </div>
@@ -737,6 +788,17 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                 </div>
               </div>
             </div>
+            <a
+              href="#services"
+              className="arki-scroll-cue"
+              aria-label="Scroll to services"
+              onClick={(e) => {
+                e.preventDefault();
+                navTo("services");
+              }}
+            >
+              <span />
+            </a>
           </header>
 
           {/* ---------------- SERVICES ---------------- */}
@@ -753,8 +815,15 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               </div>
               <div className="arki-services-grid">
                 {services.map((svc, i) => (
-                  <div key={i} className="arki-svc-card reveal">
+                  <div
+                    key={i}
+                    className="arki-svc-card reveal"
+                    style={{ "--i": i } as CSSProperties}
+                  >
                     <span className="arki-svc-card-bar" />
+                    <div className="arki-svc-card-photo">
+                      <img src={photoFor(svc, i)} alt="" loading="lazy" />
+                    </div>
                     <span className="arki-svc-card-num">{svc.num}</span>
                     <span className="arki-svc-card-icon">
                       <Icon paths={svc.iconPaths} />
@@ -1002,6 +1071,22 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
             </div>
           </section>
 
+          {/* ---------------- PHOTO BAND (parallax) ---------------- */}
+          <section className="arki-band" aria-label="Our mission">
+            <div
+              className="arki-band-bg"
+              data-parallax="0.22"
+              aria-hidden="true"
+            >
+              <img src="/arki-band.webp" alt="" loading="lazy" />
+            </div>
+            <div className="arki-band-shade" aria-hidden="true" />
+            <div className="arki-band-inner reveal">
+              <span className="arki-band-eyebrow">Our mission</span>
+              <p className="arki-band-text">{about.mission}</p>
+            </div>
+          </section>
+
           {/* ---------------- WHY CHOOSE ---------------- */}
           <section id="why" className="arki-why">
             <div className="arki-why-blob-1" />
@@ -1014,7 +1099,11 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               </div>
               <div className="arki-why-grid">
                 {advantages.items.map((adv, i) => (
-                  <div key={i} className="arki-adv-card reveal">
+                  <div
+                    key={i}
+                    className="arki-adv-card reveal"
+                    style={{ "--i": i } as CSSProperties}
+                  >
                     <span className="arki-adv-icon">
                       <Icon
                         paths={(ICONS[adv.icon] ?? ICONS["check-circle"]).paths}
@@ -1043,7 +1132,11 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               <div className="arki-how-grid">
                 <div className="arki-how-line" />
                 {process.steps.map((step, i) => (
-                  <div key={i} className="arki-how-step reveal">
+                  <div
+                    key={i}
+                    className="arki-how-step reveal"
+                    style={{ "--i": i } as CSSProperties}
+                  >
                     <span
                       className="arki-how-num"
                       style={{ animationDelay: i * 0.8 + "s" }}
@@ -1072,9 +1165,14 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               </div>
               <div className="arki-gallery-grid">
                 {gallery.images.map((img, i) => (
-                  <div key={i} className="arki-gallery-item reveal">
+                  <figure
+                    key={i}
+                    className="arki-gallery-item reveal"
+                    style={{ "--i": i } as CSSProperties}
+                  >
                     <img src={mediaUrl(img.src)} alt={img.alt} loading="lazy" />
-                  </div>
+                    {img.alt && <figcaption>{img.alt}</figcaption>}
+                  </figure>
                 ))}
               </div>
             </div>
@@ -1252,6 +1350,12 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
       {current && (
         <div>
           <section className="arki-detail-hero">
+            <img
+              className="arki-detail-hero-photo"
+              src={photoFor(current, page ?? 0)}
+              alt=""
+              data-parallax="0.25"
+            />
             <div className="arki-detail-hero-blob-1" />
             <div className="arki-detail-hero-blob-2" />
             <div className="arki-detail-hero-inner rise-detail">

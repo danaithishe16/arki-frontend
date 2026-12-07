@@ -304,14 +304,69 @@ export interface Asset {
 
 export interface Service {
   id: string
+  /** Permanent kebab-case id used in website links ("tank-cleaning"); cannot change after creation. */
   code: string
-  category: string
+  category: ServiceCategory
   name: LocalizedText
   short_name: LocalizedText
+  summary: LocalizedText | null
+  provides: LocalizedText[]
+  benefits: LocalizedText[]
   is_recurring: boolean
   default_interval_days: number | null
+  display_order: number
+  /** false = hidden from the website (existing requests and invoices keep it). */
   is_active: boolean
+  /** Current booking-form version; null = no form yet. */
   form_version: number | null
+  created_at: string
+  updated_at: string
+}
+
+export type ServiceCategory = "cleaning" | "water-quality" | "consultancy" | "facility-management" | "other"
+export type PriceUnit = "tank" | "m3" | "sample" | "visit" | "hour" | "day" | "site" | "item" | "km"
+export type FormFieldType =
+  "text" | "textarea" | "number" | "select" | "multiselect" | "checkbox" | "date" | "phone" | "email"
+
+/** One question of a booking form (backend app/modules/services/forms.py FormField). */
+export interface FormField {
+  /** snake_case, the JSON key of the answer. */
+  key: string
+  type: FormFieldType
+  label: LocalizedText
+  help?: LocalizedText | null
+  required?: boolean
+  /** number: smallest/largest value; text/textarea: shortest/longest length; multiselect: fewest/most choices. */
+  min?: number | null
+  max?: number | null
+  /** Only for select / multiselect. */
+  options?: { value: string; label: LocalizedText }[] | null
+}
+
+export interface FormSchema {
+  version: number
+  is_current: boolean
+  schema: { fields: FormField[] }
+  created_by: string | null
+  created_at: string
+}
+
+/** Money comes as a string ("2500.00"), always Ethiopian Birr. */
+export interface PriceItem {
+  id: string
+  service_id: string
+  name: LocalizedText
+  unit: PriceUnit
+  unit_price: string
+  vat_rate: string
+  price_with_vat: string
+  valid_from: string
+  valid_to: string | null
+  display_order: number
+  /** false = switched off (kept for history). */
+  is_active: boolean
+  /** Active and valid today. */
+  is_current: boolean
 }
 
 export interface AuditLog {

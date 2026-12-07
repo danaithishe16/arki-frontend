@@ -43,7 +43,7 @@ export const NAV: NavGroup[] = [
     label: "Operations",
     items: [
       { href: "/customers", label: "Customers", icon: Users, permission: "arki.customers.customer.read", ready: true },
-      { href: "/services", label: "Services", icon: Droplets, permission: "arki.services.service.read", ready: false },
+      { href: "/services", label: "Services", icon: Droplets, permission: "arki.services.service.read", ready: true },
       {
         href: "/requests",
         label: "Service requests",

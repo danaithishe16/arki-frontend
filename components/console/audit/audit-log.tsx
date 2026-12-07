@@ -36,6 +36,7 @@ const ENTITY_LABEL: Record<string, string> = {
   service: "Service",
   form_schema: "Booking form",
   price_list: "Price list",
+  price_item: "Price",
   cms_section: "Website section",
   cms_media: "Image",
   cms_message: "Website message",
@@ -56,6 +57,8 @@ function recordHref(log: AuditLog): string | null {
       return `/roles/view?id=${log.entity_id}`
     case "customer":
       return `/customers/view?id=${log.entity_id}`
+    case "service":
+      return `/services/view?id=${log.entity_id}${log.action === "service.form_schema.save" ? "&tab=form" : ""}`
     case "cms_section":
       return `/website?section=${log.entity_id}`
     case "cms_message":

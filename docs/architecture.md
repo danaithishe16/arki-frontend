@@ -10,7 +10,8 @@
 | Styling | `components/arki-site.css` (scoped under `.arki-root`) + `app/globals.css` |
 | Sections | `#top` hero · `#services` (from `GET /public/services`, the `SERVICES` array as fallback) · `#about` · `#why` · `#how` · `#gallery` · `#contact` · `#footer` |
 | Assets | `public/` (logos, hero, gallery, service photos) |
-| Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/site-content.ts` fills any section never published |
+| Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/services.ts   service labels and permission keys, Birr/VAT helpers, price state, booking-form checks (formProblems, cleanForm)
+lib/site-content.ts` fills any section never published |
 | Contact form | Fields `name, email, phone, subject, message` + hidden honeypot `website` → `POST /public/contact`; saved to the console's Messages inbox; `429 TOO_MANY_MESSAGES` after 5 per address in 10 minutes |
 | Backend calls | Website: site content, services, contact form (all public). Console: see "Staff console" below |
 
@@ -49,6 +50,8 @@ call the API from the browser with the httpOnly cookies.
 | `/roles` | `app/(console)/(app)/roles/page.tsx` → `components/console/access/role-list.tsx` | Role cards with permission meter and people count, "New role" drawer |
 | `/roles/view?id=<uuid>` | `app/(console)/(app)/roles/view/page.tsx` → `components/console/access/role-detail.tsx` | Permission editor (module → resource → action switches, save bar), people with the role, edit, delete |
 | `/audit-log` | `app/(console)/(app)/audit-log/page.tsx` → `components/console/audit/audit-log.tsx` | Every recorded change grouped by day; filters (person, area, action, dates); drawer with before/after table and a link to the record |
+| `/services` | `app/(console)/(app)/services/page.tsx` → `components/console/services/service-list.tsx` | Service catalogue: On the website / Hidden tabs, search, category filter, booking-form version, "New service" drawer (`?new=1`) |
+| `/services/view?id=<uuid>&tab=` | `app/(console)/(app)/services/view/page.tsx` → `components/console/services/service-detail.tsx` | Overview (what the website shows, EN + Amharic), Prices (`price-list.tsx`), Booking form builder with live preview (`form-builder.tsx`); edit, show/hide on the website |
 | `/website?section=<key>` | `app/(console)/(app)/website/page.tsx` → `components/console/website/content-editor.tsx` | Section list with live/draft status; form per section; save draft, preview, publish, history (restore), discard |
 | `/website/messages` | `app/(console)/(app)/website/messages/page.tsx` → `components/console/website/messages.tsx` | Contact-form inbox: New / Read / Archived, search, reply by email, archive, delete (`?open=<id>`) |
 | `/website/media` | `app/(console)/(app)/website/media/page.tsx` → `components/console/website/media-library.tsx` | Photo library: drag-and-drop upload, description, copy link, delete (refused while a section uses it) |
@@ -66,6 +69,7 @@ components/console/
   customers/      customer-list.tsx, customer-form.tsx (create/edit), customer-detail.tsx
   access/         user-list, user-form, user-detail, role-list, role-form, role-detail
   audit/          audit-log.tsx
+  services/       service-list, service-form, service-detail, price-list, form-builder (+ FormPreview), localized (EN/Amharic inputs)
   website/        content-editor, field-editor (form from SECTIONS), media-library (+ ImagePicker), messages
   brand-mark.tsx  logo tile + splash
   console.css     design system, every class prefixed ax-
@@ -150,6 +154,25 @@ Rules the screens follow:
 | Preview drafts | `GET /cms/preview` (used by `/?preview=1`) | `…page.update` |
 | Photos | `GET/POST /cms/media` (multipart `file`, `alt`), `PUT/DELETE /cms/media/{id}` (`409 MEDIA_IN_USE`) | `…page.update` |
 | Messages | `GET /cms/messages?status=&q=`, `GET /cms/messages/counts`, `GET/PUT/DELETE /cms/messages/{id}` | `arki.cms.message.read` / `…message.update` |
+
+### Service screens
+
+| Action | API call | Permission |
+| --- | --- | --- |
+| List, search, filter | `GET /services?q=&category=&is_active=&page=` | `arki.services.service.read` |
+| Create (code chosen once, suggested from the short name) | `POST /services` (`409 SERVICE_CODE_EXISTS` under the code) | `…service.create` |
+| Edit, show / hide on the website | `PUT /services/{id}`, `POST /services/{id}/activate`, `…/deactivate` | `…service.update` |
+| Prices: list, add, edit, switch off | `GET/POST /services/{id}/price-items`, `PUT/DELETE …/{price_id}` | `arki.services.price-list.update` to change |
+| Change a price from a date | `PUT` old line `{valid_to: day before}`, then `POST` the new line — earlier invoices keep their price | `…price-list.update` |
+| Booking form: current, history, save | `GET /services/{id}/form-schema` (404 = none), `GET …/versions`, `PUT …/form-schema {fields}` (always a new version) | `arki.services.form-schema.update` to save |
+
+Rules the screens follow:
+- **Two languages:** every text the website shows has English (required) and Amharic (optional); empty Amharic is sent as `null`.
+- **The booking form is checked twice:** `formProblems()` in `lib/services.ts` repeats the backend rules (answer
+  names `snake_case` and unique, choices for "Choose one/several", min ≤ max) so mistakes show before saving; the
+  backend checks again and checks every customer's answers against the saved version.
+- **Money** is a string in Birr (`"2500.00"`); "Customer pays" in the price drawer is a preview, the backend
+  stores `price_with_vat`.
 
 **API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
 

@@ -101,8 +101,14 @@ export const PRICE_STATE_LABEL: Record<PriceState, string> = {
   off: "Switched off",
 }
 
-/** Where a price line stands today. `today` is YYYY-MM-DD (Addis Ababa date is close enough for display). */
-export function priceState(item: PriceItem, today = new Date().toISOString().slice(0, 10)): PriceState {
+/** Today's date in Addis Ababa as YYYY-MM-DD (the backend counts prices by Addis Ababa days, not UTC). */
+export function addisToday(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 864e5)
+  return d.toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" })
+}
+
+/** Where a price line stands today (YYYY-MM-DD). */
+export function priceState(item: PriceItem, today = addisToday()): PriceState {
   if (!item.is_active) return "off"
   if (item.is_current) return "current"
   if (item.valid_from > today) return "upcoming"

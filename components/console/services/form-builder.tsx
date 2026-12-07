@@ -184,7 +184,8 @@ export function FormBuilder({
   if (current.error && !noForm) return <Empty title="Could not load the booking form" text={current.error.message} />
 
   const version = current.data?.version
-  const hasErrors = (i: number) => Object.keys(errors).some((k) => k.startsWith(`fields.${i}.`))
+  // "fields.2" (a rule about the whole question) or "fields.2.key" (one part of it).
+  const hasErrors = (i: number) => Object.keys(errors).some((k) => k === `fields.${i}` || k.startsWith(`fields.${i}.`))
 
   return (
     <>
@@ -457,6 +458,11 @@ function QuestionEditor({
 
   return (
     <fieldset className="ax-fb-body" disabled={disabled}>
+      {errors[`fields.${index}`] && (
+        <p className="ax-field-error" role="alert" style={{ marginBottom: 12 }}>
+          {errors[`fields.${index}`]}
+        </p>
+      )}
       <div className="ax-form-grid">
         <LocalizedInput
           id={id + "-label"}

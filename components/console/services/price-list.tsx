@@ -20,7 +20,15 @@ import { CalendarClock, History, Loader2, Pencil, Plus, Power } from "lucide-rea
 import { cleanText, emptyText, LocalizedInput } from "@/components/console/services/localized"
 import { Drawer, Empty, Field, Panel, SkelRows } from "@/components/console/ui"
 import { api, ApiError, fieldErrors, type LocalizedText, type PriceItem, type PriceUnit } from "@/lib/api"
-import { formatBirr, PRICE_STATE_LABEL, priceState, UNIT_LABEL, withVat, type PriceState } from "@/lib/services"
+import {
+  addisToday,
+  formatBirr,
+  PRICE_STATE_LABEL,
+  priceState,
+  UNIT_LABEL,
+  withVat,
+  type PriceState,
+} from "@/lib/services"
 import { useApi } from "@/lib/use-api"
 
 type Mode = { kind: "new" } | { kind: "edit"; item: PriceItem } | { kind: "change"; item: PriceItem }
@@ -35,8 +43,8 @@ type Values = {
   display_order: string
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
-const tomorrow = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10)
+const today = () => addisToday()
+const tomorrow = () => addisToday(1)
 /** "2026-12-10" → "2026-12-09" (dates only, no time zone surprises). */
 function dayBefore(iso: string): string {
   const d = new Date(iso + "T00:00:00Z")
@@ -123,7 +131,10 @@ export function PriceList({ serviceId, canEdit }: { serviceId: string; canEdit: 
       } else if (mode.kind === "change") {
         // End the old line the day before, then add the new one. If the second call fails the old price has
         // still ended, so say so plainly.
-        await api(`${base}/${mode.item.id}`, { method: "PUT", body: { valid_to: dayBefore(values.valid_from) } })
+        // Only shorten the old line; if it already ends before the new start, leave its end date alone.
+        const end = dayBefore(values.valid_from)
+        if (!mode.item.valid_to || mode.item.valid_to > end)
+          await api(`${base}/${mode.item.id}`, { method: "PUT", body: { valid_to: end } })
         try {
           await api(`${base}`, { method: "POST", body })
         } catch (err) {

@@ -436,3 +436,77 @@ export interface AuditFilters {
   entities: string[]
   actions: string[]
 }
+
+// --- service requests -------------------------------------------------------------------------------------
+
+export type RequestStatus = "new" | "scheduled" | "completed" | "cancelled"
+export type RequestPriority = "normal" | "urgent"
+export type RequestChannel = "web" | "staff" | "phone"
+export type RequestCounts = Record<RequestStatus, number>
+
+export interface PersonRef {
+  id: string
+  name: string
+}
+
+/** One row of GET /service-requests (backend app/modules/requests/schemas.py RequestListItem). */
+export interface RequestListItem {
+  id: string
+  number: string
+  status: RequestStatus
+  priority: RequestPriority
+  channel: RequestChannel
+  created_at: string
+  requested_date: string | null
+  scheduled_date: string | null
+  customer: { id: string; code: string; name: string; phone: string }
+  service: { id: string; code: string; short_name: LocalizedText }
+  assigned: PersonRef | null
+}
+
+/** GET /service-requests/{id}. `form` is the form version the request was made with (labels for the answers). */
+export interface ServiceRequest {
+  id: string
+  number: string
+  status: RequestStatus
+  priority: RequestPriority
+  channel: RequestChannel
+  created_at: string
+  updated_at: string
+  requested_date: string | null
+  scheduled_date: string | null
+  completed_at: string | null
+  cancel_reason: string | null
+  notes: string | null
+  contact_name: string | null
+  contact_phone: string | null
+  contact_email: string | null
+  answers: Record<string, unknown>
+  form_version: number | null
+  form: { fields: FormField[] } | null
+  customer: { id: string; code: string; name: string; phone: string; email: string | null; status: CustomerStatus }
+  site: {
+    id: string
+    name: string
+    city: string | null
+    subcity: string | null
+    woreda: string | null
+    address_line: string | null
+    landmark: string | null
+  } | null
+  service: { id: string; code: string; name: LocalizedText; short_name: LocalizedText }
+  assigned: PersonRef | null
+  created_by_name: string | null
+}
+
+export interface RequestEvent {
+  id: string
+  kind: "created" | "status" | "assigned" | "note" | "updated"
+  from_status: RequestStatus | null
+  to_status: RequestStatus | null
+  note: string | null
+  data: Record<string, unknown> | null
+  actor_id: string | null
+  actor_name: string | null
+  at: string
+}

@@ -49,7 +49,7 @@ export const NAV: NavGroup[] = [
         label: "Service requests",
         icon: ClipboardList,
         permission: "arki.requests.service-request.read",
-        ready: false,
+        ready: true,
       },
       { href: "/lab", label: "Laboratory", icon: FlaskConical, permission: "arki.lab.sample.create", ready: false },
       {

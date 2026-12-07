@@ -10,10 +10,10 @@
 | Styling | `components/arki-site.css` (scoped under `.arki-root`) + `app/globals.css` |
 | Sections | `#top` hero · `#services` (from `GET /public/services`, the `SERVICES` array as fallback) · `#about` · `#why` · `#how` · `#gallery` · `#contact` · `#footer` |
 | Assets | `public/` (logos, hero, gallery, service photos) |
-| Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/services.ts   service labels and permission keys, Birr/VAT helpers, price state, booking-form checks (formProblems, cleanForm)
-lib/site-content.ts` fills any section never published |
+| Content | Every text, photo, list, contact detail and social link comes from the CMS (`GET /public/site-content`); `DEFAULT_CONTENT` in `lib/site-content.ts` fills any section never published |
 | Contact form | Fields `name, email, phone, subject, message` + hidden honeypot `website` → `POST /public/contact`; saved to the console's Messages inbox; `429 TOO_MANY_MESSAGES` after 5 per address in 10 minutes |
-| Backend calls | Website: site content, services, contact form (all public). Console: see "Staff console" below |
+| Booking form | On each service page (`components/site-booking.tsx`): name, phone, email + the service's booking-form questions from `GET /public/services` (`form`) + honeypot `website` → `POST /public/service-requests`; shows the request number. An unknown phone becomes a "lead" customer. `429 TOO_MANY_REQUESTS` after 5 bookings per address in 10 minutes. Only shown for services that came from the API (not the built-in fallback) |
+| Backend calls | Website: site content, services, contact form, booking (all public). Console: see "Staff console" below |
 
 ```mermaid
 flowchart LR
@@ -52,6 +52,8 @@ call the API from the browser with the httpOnly cookies.
 | `/audit-log` | `app/(console)/(app)/audit-log/page.tsx` → `components/console/audit/audit-log.tsx` | Every recorded change grouped by day; filters (person, area, action, dates); drawer with before/after table and a link to the record |
 | `/services` | `app/(console)/(app)/services/page.tsx` → `components/console/services/service-list.tsx` | Service catalogue: On the website / Hidden tabs, search, category filter, booking-form version, "New service" drawer (`?new=1`) |
 | `/services/view?id=<uuid>&tab=` | `app/(console)/(app)/services/view/page.tsx` → `components/console/services/service-detail.tsx` | Overview (what the website shows, EN + Amharic), Prices (`price-list.tsx`), Booking form builder with live preview (`form-builder.tsx`); edit, show/hide on the website |
+| `/requests` | `app/(console)/(app)/requests/page.tsx` → `components/console/requests/request-list.tsx` | Service requests: status tabs with counts, search (number, customer, phone), service and "assigned to" filters (`?mine=1`, `?assigned=none`), "New request" drawer (`?new=1&customer=<id>`) |
+| `/requests/view?id=<uuid>` | `app/(console)/(app)/requests/view/page.tsx` → `components/console/requests/request-detail.tsx` | Answers with the labels of the form version used, staff notes, timeline + add note, handling (status, visit date, assign), customer and site; status and edit drawers (`request-edit.tsx`) |
 | `/website?section=<key>` | `app/(console)/(app)/website/page.tsx` → `components/console/website/content-editor.tsx` | Section list with live/draft status; form per section; save draft, preview, publish, history (restore), discard |
 | `/website/messages` | `app/(console)/(app)/website/messages/page.tsx` → `components/console/website/messages.tsx` | Contact-form inbox: New / Read / Archived, search, reply by email, archive, delete (`?open=<id>`) |
 | `/website/media` | `app/(console)/(app)/website/media/page.tsx` → `components/console/website/media-library.tsx` | Photo library: drag-and-drop upload, description, copy link, delete (refused while a section uses it) |
@@ -70,6 +72,7 @@ components/console/
   access/         user-list, user-form, user-detail, role-list, role-form, role-detail
   audit/          audit-log.tsx
   services/       service-list, service-form, service-detail, price-list, form-builder (+ FormPreview), localized (EN/Amharic inputs)
+  requests/       request-list (+ StatusPill), request-form (new), request-detail, request-edit (status + edit drawers), answer-fields (form questions as inputs)
   website/        content-editor, field-editor (form from SECTIONS), media-library (+ ImagePicker), messages
   brand-mark.tsx  logo tile + splash
   console.css     design system, every class prefixed ax-
@@ -77,6 +80,8 @@ lib/api.ts        the only fetch wrapper: credentials, X-Client-Type, refresh-on
 lib/auth.tsx      AuthProvider / useAuth(): status, user, login, logout, can(permission)
 lib/use-api.ts    useApi(path, query) for one GET in a component; reload() after a save
 lib/customers.ts  labels and permission keys for the customer screens, cleanBody() ("" → null)
+lib/services.ts   service labels and permission keys, Birr/VAT helpers, price state, booking-form checks (formProblems, cleanForm)
+lib/requests.ts   request statuses and allowed moves (NEXT_STATUS), labels, answerText(), cleanAnswers(), answerErrors()
 lib/access.ts     identity permission keys, permission labels/grouping, password check, temporary passwords
 lib/format.ts     greeting, fiscal year, dates, phone, audit action labels
 lib/site-content.ts  website sections: types, DEFAULT_CONTENT, SECTIONS (editor fields), ICONS, mediaUrl()
@@ -173,6 +178,25 @@ Rules the screens follow:
   backend checks again and checks every customer's answers against the saved version.
 - **Money** is a string in Birr (`"2500.00"`); "Customer pays" in the price drawer is a preview, the backend
   stores `price_with_vat`.
+
+### Service request screens
+
+| Action | API call | Permission |
+| --- | --- | --- |
+| List, filter, counts on the tabs | `GET /service-requests?q=&status=&service_id=&assigned_to=&mine=&page=`, `GET /service-requests/counts?mine=` | `arki.requests.service-request.read` |
+| New request (customer → site → service → answers) | `GET /customers?q=`, `GET /customers/{id}/sites`, `GET /services?is_active=true`, `GET /services/{id}/form-schema`, then `POST /service-requests` | `…service-request.create` |
+| Details and timeline | `GET /service-requests/{id}` (includes the form version used), `GET …/{id}/timeline` | `…read` |
+| Schedule, change date, mark done, cancel (reason required), reopen, unschedule | `POST …/{id}/status {status, note, scheduled_date}` (`409 INVALID_STATUS_CHANGE`) | `…update` |
+| Edit site, priority, preferred date, notes, answers | `PUT …/{id}` (`409 REQUEST_CLOSED` once completed or cancelled) | `…update` |
+| Add a note | `POST …/{id}/notes {note}` | `…update` |
+| Assign to one staff member (or nobody) | `GET /service-requests/assignees`, `POST …/{id}/assign {user_id}` | `…service-request.assign` |
+
+Rules the screens follow:
+- **Status moves** come from `NEXT_STATUS` in `lib/requests.ts` (same table as backend `docs/requests.md`): new →
+  scheduled / cancelled; scheduled → new date / completed / new / cancelled; cancelled → new; completed is final.
+- **Answers** are shown and edited with the questions of the form version the request was made with, so a later
+  form change does not break old requests. A `422 FORM_INVALID` puts each message under its question.
+- **Dates without time** (`requested_date`, `scheduled_date`) are read as calendar days (`dayText()`), never via UTC.
 
 **API address:** `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`). It is a public URL, not a secret.
 

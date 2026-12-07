@@ -3853,6 +3853,205 @@ a.ax-chip-role:hover {
   }
 }
 
+/* ============================================================ SERVICE REQUESTS */
+.ax-badge.warn {
+  background: rgba(183, 121, 31, 0.12);
+  color: #9a6414;
+}
+.ax-notice.warn {
+  background: rgba(183, 121, 31, 0.08);
+  border-color: rgba(183, 121, 31, 0.22);
+  color: #87570f;
+}
+.ax-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ax-req-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: var(--ax-body, inherit);
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.ax-req-flag svg {
+  width: 12px;
+  height: 12px;
+}
+.ax-req-flag.web {
+  color: #08709f;
+  background: rgba(11, 137, 198, 0.1);
+}
+.ax-info .ax-req-flag {
+  margin-left: 0;
+}
+.ax-req-flag.urgent {
+  color: #9a3020;
+  background: rgba(194, 65, 45, 0.09);
+}
+.ax-req-flag.big {
+  margin-left: 0;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+.ax-inline-badge {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.ax-panel-empty {
+  margin: 0;
+  padding: 4px 22px 22px;
+  color: var(--ax-muted);
+  font-size: 13.5px;
+}
+.ax-req-notes {
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--ax-line);
+}
+.ax-req-notes p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  color: var(--ax-ink-2);
+}
+.ax-tl-note {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ax-mist);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ax-ink-2);
+}
+.ax-note-form {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--ax-line);
+}
+.ax-assign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 260px;
+}
+.ax-assign .ax-select {
+  padding: 0 10px;
+}
+.ax-assign svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* list filters: search + two selects wrap under the status tabs when space runs out */
+.ax-req-filters {
+  flex: 1 1 520px;
+  flex-wrap: wrap;
+}
+.ax-req-filters .ax-search {
+  flex: 2 1 200px;
+}
+.ax-req-filters .ax-select {
+  flex: 1 1 150px;
+  width: auto;
+  max-width: 200px;
+}
+
+/* new-request drawer */
+.ax-search.wide {
+  max-width: none;
+}
+.ax-search.wide input {
+  height: 44px;
+}
+.ax-pick-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ax-pick-list button,
+.ax-picked {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--ax-line-2);
+  border-radius: 12px;
+  background: var(--ax-paper);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ax-pick-list button:hover {
+  border-color: rgba(11, 137, 198, 0.45);
+  background: rgba(11, 137, 198, 0.04);
+}
+.ax-pick-list strong,
+.ax-picked strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ax-ink);
+}
+.ax-pick-list span,
+.ax-picked span {
+  font-size: 12px;
+  color: var(--ax-muted);
+}
+.ax-picked {
+  margin-bottom: 18px;
+  cursor: default;
+  border-color: rgba(11, 137, 198, 0.45);
+  background: rgba(11, 137, 198, 0.05);
+}
+.ax-answers .ax-field.invalid .ax-answer-choices {
+  outline: 1px solid rgba(194, 65, 45, 0.5);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.ax-answer-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ax-answer-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ax-line-2);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ax-ink-2);
+  cursor: pointer;
+}
+.ax-answer-choice.on {
+  border-color: rgba(11, 137, 198, 0.55);
+  background: rgba(11, 137, 198, 0.06);
+  color: var(--ax-ink);
+}
+.ax-answer-choice input {
+  accent-color: var(--ax-blue);
+}
+
 /* ============================================================ RESPONSIVE */
 @media (max-width: 1180px) {
   .ax-grid.kpis {

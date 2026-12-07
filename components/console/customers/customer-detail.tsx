@@ -26,6 +26,7 @@ import {
   Star,
   Trash2,
   UserRound,
+  ClipboardPlus,
 } from "lucide-react"
 
 import { useCrumb } from "@/components/console/breadcrumbs"
@@ -52,6 +53,7 @@ import {
   placeLine,
 } from "@/lib/customers"
 import { formatPhone, timeAgo } from "@/lib/format"
+import { REQUEST_PERMS } from "@/lib/requests"
 import { useApi } from "@/lib/use-api"
 
 // --- a small form engine for the three drawers (contact, site, asset) -----------------------------------
@@ -427,11 +429,18 @@ export function CustomerDetail() {
         }
         sub={`Added ${timeAgo(c.created_at)} · ${SOURCE_LABEL[c.source] ?? c.source} · updated ${timeAgo(c.updated_at)}`}
         actions={
-          canEdit && (
-            <button type="button" className="ax-btn ghost" onClick={() => setEditing(true)}>
-              <Pencil /> Edit
-            </button>
-          )
+          <>
+            {can(REQUEST_PERMS.create) && (
+              <Link className="ax-btn ghost" href={`/requests?new=1&customer=${c.id}`}>
+                <ClipboardPlus /> New request
+              </Link>
+            )}
+            {canEdit && (
+              <button type="button" className="ax-btn ghost" onClick={() => setEditing(true)}>
+                <Pencil /> Edit
+              </button>
+            )}
+          </>
         }
       />
 

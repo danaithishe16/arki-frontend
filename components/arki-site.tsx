@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
+import SiteBooking, { type BookingForm } from "@/components/site-booking";
 import "./arki-site.css";
 import { api, API_BASE } from "@/lib/api";
 import {
@@ -40,6 +42,9 @@ type Service = {
   iconPaths: string[];
   provides: string[];
   benefits: string[];
+  /** Set for services from the backend catalogue: the booking form is shown only for those. */
+  code?: string;
+  form?: BookingForm | null;
 };
 
 const SERVICES: Service[] = [
@@ -142,6 +147,7 @@ type PublicService = {
   summary: { en: string } | null;
   provides: { en: string }[];
   benefits: { en: string }[];
+  form?: BookingForm | null;
 };
 
 const SERVICE_ICONS: Record<string, string[]> = {
@@ -163,6 +169,8 @@ export function toServices(
     iconPaths: SERVICE_ICONS[svc.code] ?? ICONS.droplet.paths,
     provides: svc.provides.map((x) => x.en),
     benefits: svc.benefits.map((x) => x.en),
+    code: svc.code,
+    form: svc.form ?? null,
   }));
 }
 
@@ -1295,6 +1303,14 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                   ))}
                 </div>
               </div>
+              {current.code && (
+                <SiteBooking
+                  key={current.code}
+                  serviceCode={current.code}
+                  serviceName={current.short}
+                  form={current.form ?? null}
+                />
+              )}
               <div className="arki-detail-cta reveal">
                 <h2>{content.services.cta_title}</h2>
                 <p>{content.services.cta_text}</p>

@@ -50,13 +50,15 @@ function isEmpty(v: Values[string] | undefined) {
   );
 }
 
-/** What the backend expects: numbers as numbers, empty answers left out. */
+/** What the backend expects: numbers as numbers, phones without spaces, empty answers left out. */
 function toAnswers(fields: BookingField[], values: Values) {
   const out: Record<string, unknown> = {};
   for (const f of fields) {
     const v = values[f.key];
     if (isEmpty(v)) continue;
     if (f.type === "number") out[f.key] = Number(v);
+    else if (f.type === "phone" && typeof v === "string")
+      out[f.key] = v.replace(/[\s\-().]/g, ""); // the backend wants digits only
     else if (typeof v === "string") out[f.key] = v.trim();
     else out[f.key] = v;
   }

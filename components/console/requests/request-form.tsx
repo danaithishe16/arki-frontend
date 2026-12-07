@@ -50,6 +50,11 @@ export function RequestForm({
 }) {
   const { can } = useAuth()
   const canAssign = can(REQUEST_PERMS.assign)
+  // The drawer looks up customers and services, so the role needs those two "view" permissions as well.
+  const missing = [
+    !can("arki.customers.customer.read") && "Customers – view",
+    !can("arki.services.service.read") && "Services – view",
+  ].filter(Boolean)
 
   const [customer, setCustomer] = useState<CustomerPick | null>(null)
   const [search, setSearch] = useState("")
@@ -208,6 +213,15 @@ export function RequestForm({
       }
     >
       <form id="request-form" onSubmit={submit} noValidate>
+        {missing.length > 0 && (
+          <div className="ax-notice warn" role="alert" style={{ marginBottom: 18 }}>
+            <AlertCircle />
+            <span>
+              To create requests your role also needs <b>{missing.join(" and ")}</b>. Ask an administrator to add{" "}
+              {missing.length > 1 ? "them" : "it"} under Roles &amp; permissions.
+            </span>
+          </div>
+        )}
         {formError && (
           <div className="ax-notice error" role="alert" style={{ marginBottom: 18 }}>
             <AlertCircle />

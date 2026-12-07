@@ -202,7 +202,8 @@ export function EditDrawer({
       const saved = await api<ServiceRequest>(`/service-requests/${request.id}`, {
         method: "PUT",
         body: {
-          site_id: siteId || null,
+          // only when changed: after a customer merge the current site belongs to the other customer
+          ...(siteId !== (request.site?.id ?? "") ? { site_id: siteId || null } : {}),
           priority,
           requested_date: requestedDate || null,
           notes: notes.trim() || null,
@@ -230,7 +231,12 @@ export function EditDrawer({
       .filter(([k]) => k.startsWith("a:"))
       .map(([k, m]) => [k.slice(2), m]),
   )
-  const siteList = (sites.data ?? []).filter((s) => s.is_active || s.id === request.site?.id)
+  const siteList: { id: string; name: string; label: string }[] = (sites.data ?? [])
+    .filter((s) => s.is_active || s.id === request.site?.id)
+    .map((s) => ({ id: s.id, name: s.name, label: placeLine(s) }))
+  // the current site may be missing from the list (moved to another customer in a merge): keep it selectable
+  if (request.site && !siteList.some((s) => s.id === request.site!.id))
+    siteList.unshift({ id: request.site.id, name: request.site.name, label: request.site.city ?? "" })
 
   return (
     <Drawer
@@ -270,7 +276,7 @@ export function EditDrawer({
                 {siteList.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                    {placeLine(s) ? ` — ${placeLine(s)}` : ""}
+                    {s.label ? ` — ${s.label}` : ""}
                   </option>
                 ))}
               </select>

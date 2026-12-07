@@ -236,7 +236,7 @@ export function RequestList() {
                       <div className="ax-cell-sub ax-mono">{formatPhone(r.customer.phone)}</div>
                     </td>
                     <td className="ax-hide-md">
-                      {r.scheduled_date ? (
+                      {r.scheduled_date && (r.status === "scheduled" || r.status === "completed") ? (
                         <>
                           <div className="ax-cell-main">{dayText(r.scheduled_date)}</div>
                           <div className="ax-cell-sub">Scheduled</div>

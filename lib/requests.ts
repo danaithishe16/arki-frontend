@@ -79,7 +79,7 @@ export function answerText(field: FormField, value: unknown): string {
 }
 
 /**
- * Typed answers → what the backend expects: numbers as numbers, empty answers left out, ticks only when ticked
+ * Typed answers → what the backend expects: numbers as numbers, phone numbers without spaces, empty answers left out, ticks only when ticked
  * (a required tick box must be true). Keys not in the form are dropped.
  */
 export function cleanAnswers(fields: FormField[], values: Record<string, unknown>): Record<string, unknown> {
@@ -92,6 +92,9 @@ export function cleanAnswers(fields: FormField[], values: Record<string, unknown
       if (Array.isArray(v) && v.length) out[f.key] = v
     } else if (f.type === "number") {
       if (v !== "" && v !== null && v !== undefined && !Number.isNaN(Number(v))) out[f.key] = Number(v)
+    } else if (f.type === "phone") {
+      // the backend wants digits only ("+251911223344" or "0911223344"): drop spaces, dashes and brackets
+      if (typeof v === "string" && v.trim()) out[f.key] = v.replace(/[\s\-().]/g, "")
     } else if (typeof v === "string" && v.trim()) out[f.key] = v.trim()
   }
   return out

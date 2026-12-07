@@ -112,9 +112,8 @@
   }
 }
 
-/* ---- scroll reveal (mirrors `animation: rise` + `animation-timeline: view()`).
-   Implemented as a transition toggled by IntersectionObserver so the reveal
-   AND the hover-lift both work; hover rules are declared later so they win. ---- */
+/* ---- scroll reveal: the IntersectionObserver in arki-site.tsx adds `data-shown` when an element comes
+   into view, and this plays arki-in once. Hover rules are declared later so they win. ---- */
 .arki-root .reveal {
   opacity: 0;
 }

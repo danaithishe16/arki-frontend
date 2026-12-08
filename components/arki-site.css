@@ -2479,21 +2479,18 @@ html[data-arki-theme="dark"] .arki-theme-btn .moon {
 }
 
 /* ============================================================ ABOUT US — WATER
-   A blue band in the colours of the water-drop photo (the same in light and dark mode). Left: the photo in
-   a tall arch; with the default photo, three soft rings spread from the point where the drop meets the
-   water (50% across, 52.5% down the photo; the frame has the photo's own 2:3 shape, so nothing is
-   cropped and the point never moves). Right: the story in white, the checks as glass chips. Two slow
-   blurred lights drift over the background like light under water. */
+   A light band in the site colours (white to a pale aqua; the dark theme's page colour in dark mode), so
+   the blue photo is the one strong colour. Left: the photo in a tall arch; with the default photo, three
+   soft rings spread from the point where the drop meets the water (50% across, 52.5% down the photo; the frame has the photo's own 2:3 shape, so nothing is
+   cropped and the point never moves). Right: the story, the checks as small cards. Two faint blurred
+   lights (logo blue and green) drift slowly over the background. */
 .arki-wave {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   padding: 112px 0;
-  color: #ffffff;
-  background: linear-gradient(165deg, #0a6fc2 0%, #0657a3 48%, #04396f 100%);
-}
-html[data-arki-theme="dark"] .arki-root .arki-wave {
-  background: linear-gradient(165deg, #064a85 0%, #053d72 48%, #032548 100%);
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--page) 0%, var(--tint-2) 100%);
 }
 .arki-wave::before,
 .arki-wave::after {
@@ -2511,7 +2508,7 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   height: 420px;
   background: radial-gradient(
     closest-side,
-    rgba(121, 191, 245, 0.55),
+    rgba(17, 149, 178, 0.16),
     transparent
   );
   animation: arki-caustic 18s ease-in-out infinite;
@@ -2523,7 +2520,7 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   height: 460px;
   background: radial-gradient(
     closest-side,
-    rgba(86, 185, 71, 0.28),
+    rgba(86, 185, 71, 0.14),
     transparent
   );
   animation: arki-caustic 22s ease-in-out infinite reverse;
@@ -2546,8 +2543,8 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   aspect-ratio: 2 / 3;
   border-radius: 999px 999px 36px 36px;
   box-shadow:
-    0 50px 90px -40px rgba(1, 20, 45, 0.85),
-    0 0 0 1px rgba(255, 255, 255, 0.18);
+    0 50px 90px -40px rgba(4, 57, 111, 0.55),
+    0 0 0 1px rgba(17, 149, 178, 0.12);
 }
 .arki-wave-photo img {
   display: block;
@@ -2599,13 +2596,13 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgba(98, 210, 236, 0.45),
+    rgba(98, 210, 236, 0.35),
     transparent
   );
   filter: blur(30px);
 }
 .arki-wave-copy .arki-eyebrow {
-  color: #a6e36b;
+  color: #56b947;
 }
 .arki-root .arki-wave-title {
   margin: 14px 0 22px;
@@ -2613,11 +2610,11 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   font-size: clamp(36px, 4.2vw, 54px);
   font-weight: 600;
   line-height: 1.06;
-  color: #ffffff;
+  color: var(--ink);
 }
 .arki-wave-title em {
   font-style: italic;
-  background: linear-gradient(90deg, #8fe3f7, #b8ef8a);
+  background: linear-gradient(90deg, #1195b2, #56b947);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -2626,7 +2623,7 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   margin: 0 0 16px;
   font-size: 15.5px;
   line-height: 1.85;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--muted);
 }
 .arki-wave-checks {
   display: grid;
@@ -2639,22 +2636,22 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   align-items: center;
   gap: 12px;
   padding: 13px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(var(--line-rgb), 0.09);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: var(--surface);
+  box-shadow: 0 10px 26px -20px rgba(11, 53, 64, 0.45);
   font-size: 14.5px;
   font-weight: 600;
+  color: var(--ink);
   transition:
     transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.3s,
-    border-color 0.3s;
+    border-color 0.3s,
+    box-shadow 0.4s;
 }
 .arki-wave-check:hover {
   transform: translateY(-3px);
-  border-color: rgba(166, 227, 107, 0.6);
-  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(86, 185, 71, 0.5);
+  box-shadow: 0 16px 30px -20px rgba(17, 149, 178, 0.6);
 }
 .arki-wave-check-icon {
   display: grid;
@@ -2663,8 +2660,8 @@ html[data-arki-theme="dark"] .arki-root .arki-wave {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #04396f;
-  background: #ffffff;
+  color: #ffffff;
+  background: linear-gradient(135deg, #56b947, #1195b2);
 }
 @keyframes arki-ripple {
   0% {

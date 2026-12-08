@@ -159,6 +159,19 @@ const SERVICE_ICONS: Record<string, string[]> = {
   "facility-management": SERVICES[3].iconPaths,
 };
 
+/* Default hero photo (water from a tap into cupped hands); the hero drops drip from its hands. */
+const TAP_PHOTO = "/arki-hero-wide.webp";
+/* Points along the lower edge of the hands in that photo (fractions of its width / height), drop size, how
+   long one drop cycle takes, and when the first starts. These drops fall out of the hero and land on the next section with a ripple. */
+const HAND_DRIPS = [
+  { x: 0.318, y: 0.552, s: "15px", t: "3.4s", delay: "0.2s" },
+  { x: 0.346, y: 0.583, s: "11px", t: "2.9s", delay: "1.4s" },
+  { x: 0.502, y: 0.655, s: "17px", t: "3.8s", delay: "0.8s" },
+  { x: 0.551, y: 0.68, s: "13px", t: "3.1s", delay: "2.1s" },
+  { x: 0.582, y: 0.69, s: "16px", t: "4.1s", delay: "2.9s" },
+  { x: 0.612, y: 0.676, s: "10px", t: "3.6s", delay: "1.1s" },
+];
+
 /* Real Arki work photos for the service cards and service pages (public/, compressed to webp).
    A service the list does not know gets one of them by its position. */
 const SERVICE_PHOTOS: Record<string, string> = {
@@ -236,6 +249,16 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
   const [preview, setPreview] = useState(false);
   const { site, hero, about, advantages, process, gallery, contact, footer } =
     content;
+
+  const [slide, setSlide] = useState(0);
+  /* Hero captions under the title: the tagline first, then one per service (max 4); the dots pick one. */
+  const heroSlides = [
+    { label: site.tagline },
+    ...services.slice(0, 4).map((svc) => ({ label: svc.short || svc.title })),
+  ];
+  /* The drips are placed on the tap of the default hero photo, so they show only with that photo. */
+  const tapPhoto = hero.image.endsWith(TAP_PHOTO);
+  const shownSlide = slide % heroSlides.length;
   const [scrolled, setScrolled] = useState(false);
   const [page, setPage] = useState<number | null>(null);
   const [svcOpen, setSvcOpen] = useState(false);
@@ -323,8 +346,8 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     return () => io.disconnect();
   }, [page]);
 
-  /* ---- parallax: photos marked data-parallax="0.3" move slower than the page, and the hero text fades as
-     it scrolls away (--hero-p 0 -> 1). One update per frame; off for people who ask for reduced motion. ---- */
+  /* ---- parallax: photos marked data-parallax="0.3" move slower than the page. One update per frame; off
+     for people who ask for reduced motion. ---- */
   useEffect(() => {
     const root = rootRef.current;
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -340,12 +363,6 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
         const shift = -(box.top + box.height / 2 - vh / 2) * speed;
         el.style.transform = "translate3d(0, " + shift.toFixed(1) + "px, 0)";
       });
-      const hero = root.querySelector<HTMLElement>(".arki-hero");
-      if (hero) {
-        const box = hero.getBoundingClientRect();
-        const p = Math.min(1, Math.max(0, -box.top / box.height));
-        hero.style.setProperty("--hero-p", p.toFixed(3));
-      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -359,6 +376,21 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
       window.removeEventListener("resize", onScroll);
     };
   }, [page]);
+
+  /* ---- hero captions: the next one after 5.2 s. A timeout per photo (not an interval), so choosing a dot
+     restarts the wait. Off on service pages and for people who ask for reduced motion. ---- */
+  useEffect(() => {
+    if (
+      page !== null ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const timer = window.setTimeout(
+      () => setSlide((n) => (n + 1) % heroSlides.length),
+      5200,
+    );
+    return () => window.clearTimeout(timer);
+  }, [slide, page, heroSlides.length]);
 
   /* ---- deferred smooth scroll after returning to home ---- */
   useEffect(() => {
@@ -718,25 +750,56 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
         <>
           {/* ---------------- HERO ---------------- */}
           <header id="top" className="arki-hero">
-            <div
-              className="arki-hero-bg"
-              data-parallax="0.32"
-              aria-hidden="true"
-            >
-              <img src={mediaUrl(hero.image)} alt="" fetchPriority="high" />
+            <div className="arki-hero-media" aria-hidden="true">
+              <div className="arki-hero-clip">
+                <div className="arki-hero-photo">
+                  <div className="arki-hero-zoom">
+                    <img
+                      src={mediaUrl(hero.image)}
+                      alt=""
+                      fetchPriority="high"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="arki-hero-fade" />
+              {tapPhoto &&
+                HAND_DRIPS.map((h, i) => (
+                  <span
+                    key={i}
+                    className="arki-spill"
+                    style={
+                      {
+                        "--px": h.x,
+                        "--py": h.y,
+                        "--s": h.s,
+                        "--t": h.t,
+                        "--delay": h.delay,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className="arki-spill-drop" />
+                    <span className="arki-spill-ring" />
+                    <span className="arki-spill-ring two" />
+                    <span className="arki-spill-splash" />
+                    <span className="arki-spill-splash b" />
+                    <span className="arki-spill-splash c" />
+                  </span>
+                ))}
             </div>
-            <div className="arki-hero-shade" aria-hidden="true" />
             <div className="arki-hero-inner">
-              <div className="rise-a">
-                <span className="arki-hero-badge">
-                  <span className="arki-hero-badge-dot" />
-                  {hero.badge}
-                </span>
+              <div className="arki-hero-copy rise-a">
+                <span className="arki-hero-eyebrow">{hero.badge}</span>
                 <h1 className="arki-hero-title">
-                  {hero.title_before}{" "}
-                  <span className="arki-grad">{hero.title_highlight}</span>{" "}
+                  {hero.title_before} <em>{hero.title_highlight}</em>{" "}
                   {hero.title_after}
                 </h1>
+                <p className="arki-hero-caption" aria-live="polite">
+                  <span key={shownSlide}>
+                    {String(shownSlide + 1).padStart(2, "0")} —{" "}
+                    {heroSlides[shownSlide].label}
+                  </span>
+                </p>
                 <p className="arki-hero-desc">{hero.description}</p>
                 <div className="arki-hero-actions">
                   <a
@@ -760,45 +823,24 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                     {hero.secondary_cta}
                   </a>
                 </div>
-              </div>
-              <div className="arki-hero-glass rise-b">
-                <div className="arki-hero-stat">
-                  <span className="big">{hero.stat_value}</span>
-                  <span className="small">{hero.stat_label}</span>
-                </div>
-                <div className="arki-hero-chip">
-                  <span className="arki-hero-chip-icon">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                  </span>
-                  <span className="arki-hero-chip-text">
-                    {hero.chip_title}
-                    <br />
-                    <span>{hero.chip_text}</span>
-                  </span>
+                <p className="arki-hero-note">
+                  <strong>{hero.stat_value}</strong>
+                  {hero.stat_label} · {hero.chip_title}
+                </p>
+                <div className="arki-hero-dots">
+                  {heroSlides.map((s, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={i === shownSlide ? "on" : undefined}
+                      aria-label={"Show " + s.label}
+                      aria-pressed={i === shownSlide}
+                      onClick={() => setSlide(i)}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
-            <a
-              href="#services"
-              className="arki-scroll-cue"
-              aria-label="Scroll to services"
-              onClick={(e) => {
-                e.preventDefault();
-                navTo("services");
-              }}
-            >
-              <span />
-            </a>
           </header>
 
           {/* ---------------- SERVICES ---------------- */}

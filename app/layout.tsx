@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Bricolage_Grotesque, Manrope } from "next/font/google"
+import { Bricolage_Grotesque, Cormorant_Garamond, Manrope } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 
@@ -8,6 +8,13 @@ const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-bricolage",
+})
+// Serif for the website's big titles (hero and section headings).
+const serif = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
 })
 const manrope = Manrope({
   subsets: ["latin"],
@@ -50,7 +57,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${bricolage.variable} ${manrope.variable} antialiased`}>
+      <body className={`${bricolage.variable} ${serif.variable} ${manrope.variable} antialiased`}>
         {children}
         <Analytics />
       </body>

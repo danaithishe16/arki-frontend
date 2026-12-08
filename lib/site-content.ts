@@ -171,7 +171,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       "Arki operates with a strong technical, managerial, and administrative foundation, ensuring the highest standards of service delivery, compliance, and professionalism. The company's core philosophy is built on three principles: quality, reliability, and sustainability ensuring that clients receive services that not only meet but exceed national and international water and sanitation standards.",
     ],
     checks: ["Integrity & Honesty", "Excellence in Service", "Safety Priority", "Eco-Friendly Methods"],
-    image: "/arki-about.webp",
+    image: "/arki-about-drop.webp",
   },
   advantages: {
     eyebrow: "Why Choose ARKI?",

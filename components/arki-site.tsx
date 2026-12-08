@@ -161,6 +161,10 @@ const SERVICE_ICONS: Record<string, string[]> = {
 
 /* Default hero photo (water from a tap into cupped hands); the hero drops drip from its hands. */
 const TAP_PHOTO = "/arki-hero-wide.webp";
+/* About Us photo: the water drop. The old default (/arki-about.webp) may still be saved in the CMS, so it
+   is treated as "the default" too. The ripple rings only fit this photo. */
+const ABOUT_DROP = "/arki-about-drop.webp";
+const OLD_ABOUT_PHOTO = "/arki-about.webp";
 /* Points along the lower edge of the hands in that photo (fractions of its width / height), drop size, how
    long one drop cycle takes, and when the first starts. These drops fall out of the hero and land on the next section with a ripple. */
 const HAND_DRIPS = [
@@ -344,6 +348,10 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
   ];
   /* The drips are placed on the tap of the default hero photo, so they show only with that photo. */
   const tapPhoto = hero.image.endsWith(TAP_PHOTO);
+  const aboutPhoto = about.image.endsWith(OLD_ABOUT_PHOTO)
+    ? ABOUT_DROP
+    : mediaUrl(about.image);
+  const dropPhoto = aboutPhoto.endsWith(ABOUT_DROP);
   const shownSlide = slide % heroSlides.length;
   const [scrolled, setScrolled] = useState(false);
   const [page, setPage] = useState<number | null>(null);
@@ -1154,60 +1162,36 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               </div>
             </div>
 
-            <div className="arki-section">
+            <div className="arki-wave">
               <div className="arki-container">
-                <div className="arki-story">
-                  <div className="arki-story-media reveal">
-                    <span className="arki-story-dots" aria-hidden="true" />
-                    <div className="arki-story-main">
-                      <img src={mediaUrl(about.image)} alt="" />
-                    </div>
-                    <div className="arki-story-small" aria-hidden="true">
-                      <img src="/arki-gallery-2.webp" alt="" loading="lazy" />
-                    </div>
-                    <div className="arki-story-seal" aria-hidden="true">
-                      <svg viewBox="0 0 120 120">
-                        <defs>
-                          <path
-                            id="arki-seal-path"
-                            d="M60,60 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"
-                          />
-                        </defs>
-                        <text>
-                          <textPath href="#arki-seal-path" textLength="290">
-                            ARKI · ENVIRONMENTAL SERVICES · SAFE WATER ·
-                          </textPath>
-                        </text>
-                      </svg>
-                      <span className="arki-story-seal-drop">
-                        <svg
-                          width="22"
-                          height="22"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M12 3c3 4 5.5 7 5.5 10.5a5.5 5.5 0 1 1-11 0C6.5 10 9 7 12 3z" />
-                        </svg>
-                      </span>
+                <div className="arki-wave-grid">
+                  <div className="arki-wave-media reveal">
+                    <div className="arki-wave-photo">
+                      <img src={aboutPhoto} alt="" loading="lazy" />
+                      {dropPhoto && (
+                        <span className="arki-wave-rings" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <div className="reveal d1">
-                    <span className="arki-eyebrow" style={{ color: "#56B947" }}>
-                      {about.eyebrow}
-                    </span>
-                    <h2 className="arki-story-title">
+                  <div className="arki-wave-copy reveal d1">
+                    <span className="arki-eyebrow">{about.eyebrow}</span>
+                    <h2 className="arki-wave-title">
                       {about.title_before} <em>{about.title_highlight}</em>{" "}
                       {about.title_after}
                     </h2>
                     {about.paragraphs.map((text, i) => (
-                      <p key={i} className="arki-story-p">
+                      <p key={i} className="arki-wave-p">
                         {text}
                       </p>
                     ))}
-                    <div className="arki-story-checks">
+                    <div className="arki-wave-checks">
                       {about.checks.map((chk, i) => (
-                        <span key={i} className="arki-story-check">
-                          <span className="arki-story-check-icon">
+                        <span key={i} className="arki-wave-check">
+                          <span className="arki-wave-check-icon">
                             <CheckIcon />
                           </span>
                           {chk}

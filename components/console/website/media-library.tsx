@@ -30,6 +30,7 @@ const MAX_BYTES = 5_000_000
 /** Photos that ship with the website (frontend public/ folder). They can be chosen but not deleted. */
 export const SITE_IMAGES = [
   "/arki-hero.webp",
+  "/arki-about-drop.webp",
   "/arki-about.webp",
   "/arki-gallery-1.webp",
   "/arki-gallery-2.webp",

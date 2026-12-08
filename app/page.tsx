@@ -16,10 +16,22 @@ async function getJson<T>(path: string): Promise<T | null> {
   }
 }
 
+const THEME_SCRIPT =
+  "try{var t=localStorage.getItem('arki-theme');if(t!=='light'&&t!=='dark')" +
+  "t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';" +
+  "document.documentElement.setAttribute('data-arki-theme',t)}catch(e){}"
+
 export default async function Home() {
   const [content, services] = await Promise.all([
     getJson<{ sections: Record<string, unknown> }>("/public/site-content"),
     getJson<SiteInitial["services"]>("/public/services"),
   ])
-  return <ArkiSite initial={{ content: content?.sections ?? null, services }} />
+  return (
+    <>
+      {/* Light / dark before the first paint, so the page never flashes the wrong theme: the visitor's saved
+          choice (the sun/moon button), else their system setting. */}
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <ArkiSite initial={{ content: content?.sections ?? null, services }} />
+    </>
+  )
 }

@@ -312,6 +312,31 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     content;
 
   const [slide, setSlide] = useState(0);
+  /* Light / dark: the script in app/page.tsx already set <html data-arki-theme> before the first paint
+     (saved choice, else the system setting); this state only drives the button's label. */
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(
+      document.documentElement.getAttribute("data-arki-theme") === "dark",
+    );
+  }, []);
+  const toggleTheme = () => {
+    const next = dark ? "light" : "dark";
+    const apply = () =>
+      document.documentElement.setAttribute("data-arki-theme", next);
+    // A soft cross-fade where the browser supports it.
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => unknown;
+    };
+    if (doc.startViewTransition) doc.startViewTransition(apply);
+    else apply();
+    setDark(!dark);
+    try {
+      localStorage.setItem("arki-theme", next);
+    } catch {
+      // private mode: the choice lasts for this page only
+    }
+  };
   /* Hero captions under the title: the tagline first, then one per service (max 4); the dots pick one. */
   const heroSlides = [
     { label: site.tagline },
@@ -323,6 +348,8 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
   const [scrolled, setScrolled] = useState(false);
   const [page, setPage] = useState<number | null>(null);
   const [svcOpen, setSvcOpen] = useState(false);
+  // Which service panel is open in the services section.
+  const [svcActive, setSvcActive] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [flip, setFlip] = useState<boolean[]>([false, false, false]);
   const [sending, setSending] = useState(false);
@@ -438,24 +465,6 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     };
   }, [page]);
 
-  /* ---- where the hero water lands: half-way down the whole page (at least just under the hero), measured
-     from the top of the hero and kept in --drip-end. Measured again whenever the page height changes
-     (services or content arriving, a resize). ---- */
-  useEffect(() => {
-    const hero = rootRef.current?.querySelector<HTMLElement>(".arki-hero");
-    if (!hero) return;
-    const measure = () => {
-      const top = hero.getBoundingClientRect().top + window.scrollY;
-      const half = document.documentElement.scrollHeight / 2 - top;
-      const end = Math.max(half, hero.offsetHeight + 64);
-      hero.style.setProperty("--drip-end", Math.round(end) + "px");
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(document.body);
-    return () => watch.disconnect();
-  }, [page]);
-
   /* ---- hero captions: the next one after 5.2 s. A timeout per caption (not an interval), so choosing a dot
      restarts the wait. Off on service pages and for people who ask for reduced motion. ---- */
   useEffect(() => {
@@ -522,7 +531,7 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
   const tapFlip = (i: number) => {
     if (!window.matchMedia("(hover: hover)").matches) flipCard(i);
   };
-  // Mouse light on the service cards: where the pointer is, in px inside the card.
+  // Mouse light on the open service panel: where the pointer is, in px inside the panel.
   const followPointer = (e: {
     currentTarget: HTMLElement;
     clientX: number;
@@ -739,6 +748,38 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
               <span className="arki-nav-phone-num">{site.phone}</span>
             </span>
           </a>
+          <button
+            type="button"
+            className="arki-theme-btn"
+            onClick={toggleTheme}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            title={dark ? "Light mode" : "Dark mode"}
+          >
+            <svg
+              className="sun"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+              <path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+            </svg>
+            <svg
+              className="moon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" />
+            </svg>
+          </button>
           <a
             href="/login"
             className="arki-nav-login"
@@ -872,11 +913,6 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                     }
                   >
                     <span className="arki-spill-drop" />
-                    <span className="arki-spill-ring" />
-                    <span className="arki-spill-ring two" />
-                    <span className="arki-spill-splash" />
-                    <span className="arki-spill-splash b" />
-                    <span className="arki-spill-splash c" />
                   </span>
                 ))}
             </div>
@@ -948,45 +984,86 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                 </h2>
                 <p className="arki-lead">{content.services.lead}</p>
               </div>
-              <div className="arki-services-grid">
-                {services.map((svc, i) => (
-                  <div
-                    key={i}
-                    className="arki-svc-card reveal"
-                    style={{ "--i": i } as CSSProperties}
-                    onPointerMove={followPointer}
-                  >
-                    <span className="arki-svc-card-bar" />
-                    <div className="arki-svc-card-photo">
-                      <img src={photoFor(svc, i)} alt="" loading="lazy" />
-                    </div>
-                    <span className="arki-svc-card-num">{svc.num}</span>
-                    <span className="arki-svc-card-icon">
-                      <Icon paths={svc.iconPaths} />
-                    </span>
-                    <h3 className="arki-svc-card-title">{svc.title}</h3>
-                    <p className="arki-svc-card-text">{svc.subtitle}</p>
-                    <button
-                      type="button"
-                      className="arki-svc-card-more"
-                      onClick={() => go(i)}
+              <div className="arki-svc-panels">
+                {services.map((svc, i) => {
+                  const on = i === svcActive;
+                  return (
+                    <article
+                      key={i}
+                      className={
+                        "arki-svc-panel reveal" + (on ? " is-active" : "")
+                      }
+                      style={{ "--i": i } as CSSProperties}
+                      onMouseEnter={() => setSvcActive(i)}
+                      onPointerMove={followPointer}
                     >
-                      Learn more{" "}
-                      <span className="arki-svc-card-more-icon">
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2.5}
+                      <img
+                        className="arki-svc-panel-img"
+                        src={photoFor(svc, i)}
+                        alt=""
+                        loading="lazy"
+                      />
+                      <span className="arki-svc-panel-shade" />
+                      <button
+                        type="button"
+                        className="arki-svc-panel-tab"
+                        aria-expanded={on}
+                        aria-controls={"arki-svc-body-" + i}
+                        onClick={() => setSvcActive(i)}
+                      >
+                        <span className="arki-svc-panel-num">{svc.num}</span>
+                        <span className="arki-svc-panel-name">
+                          {svc.short || svc.title}
+                        </span>
+                      </button>
+                      <div
+                        className="arki-svc-panel-body"
+                        id={"arki-svc-body-" + i}
+                        aria-hidden={!on}
+                      >
+                        <span className="arki-svc-panel-icon">
+                          <Icon paths={svc.iconPaths} />
+                        </span>
+                        <h3>{svc.title}</h3>
+                        <p>{svc.subtitle}</p>
+                        <ul>
+                          {svc.provides.slice(0, 3).map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          className="arki-svc-panel-more"
+                          tabIndex={on ? 0 : -1}
+                          onClick={() => go(i)}
                         >
-                          <path d="M5 12h14m-6-6 6 6-6 6" />
-                        </svg>
-                      </span>
-                    </button>
-                  </div>
-                ))}
+                          Learn more
+                          <span className="arki-svc-panel-more-icon">
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2.5}
+                            >
+                              <path d="M5 12h14m-6-6 6 6-6 6" />
+                            </svg>
+                          </span>
+                        </button>
+                      </div>
+                      {on && (
+                        <span
+                          key={"p" + svcActive}
+                          className="arki-svc-panel-progress"
+                          onAnimationEnd={() =>
+                            setSvcActive((a) => (a + 1) % services.length)
+                          }
+                        />
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -1079,42 +1156,58 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
 
             <div className="arki-section">
               <div className="arki-container">
-                <div className="arki-about-split">
-                  <div className="arki-about-media reveal">
-                    <div className="arki-about-media-frame" />
-                    <div className="arki-about-media-img">
+                <div className="arki-story">
+                  <div className="arki-story-media reveal">
+                    <span className="arki-story-dots" aria-hidden="true" />
+                    <div className="arki-story-main">
                       <img src={mediaUrl(about.image)} alt="" />
+                    </div>
+                    <div className="arki-story-small" aria-hidden="true">
+                      <img src="/arki-gallery-2.webp" alt="" loading="lazy" />
+                    </div>
+                    <div className="arki-story-seal" aria-hidden="true">
+                      <svg viewBox="0 0 120 120">
+                        <defs>
+                          <path
+                            id="arki-seal-path"
+                            d="M60,60 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"
+                          />
+                        </defs>
+                        <text>
+                          <textPath href="#arki-seal-path" textLength="290">
+                            ARKI · ENVIRONMENTAL SERVICES · SAFE WATER ·
+                          </textPath>
+                        </text>
+                      </svg>
+                      <span className="arki-story-seal-drop">
+                        <svg
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                        >
+                          <path d="M12 3c3 4 5.5 7 5.5 10.5a5.5 5.5 0 1 1-11 0C6.5 10 9 7 12 3z" />
+                        </svg>
+                      </span>
                     </div>
                   </div>
                   <div className="reveal d1">
                     <span className="arki-eyebrow" style={{ color: "#56B947" }}>
                       {about.eyebrow}
                     </span>
-                    <h2 className="arki-about-title">
-                      {about.title_before}{" "}
-                      <span style={{ color: "#1195B2" }}>
-                        {about.title_highlight}
-                      </span>{" "}
+                    <h2 className="arki-story-title">
+                      {about.title_before} <em>{about.title_highlight}</em>{" "}
                       {about.title_after}
                     </h2>
                     {about.paragraphs.map((text, i) => (
-                      <p
-                        key={i}
-                        className="arki-about-p"
-                        style={{
-                          margin:
-                            i === about.paragraphs.length - 1
-                              ? "0 0 28px"
-                              : "0 0 16px",
-                        }}
-                      >
+                      <p key={i} className="arki-story-p">
                         {text}
                       </p>
                     ))}
-                    <div className="arki-about-checks">
+                    <div className="arki-story-checks">
                       {about.checks.map((chk, i) => (
-                        <span key={i} className="arki-about-check">
-                          <span className="arki-about-check-icon">
+                        <span key={i} className="arki-story-check">
+                          <span className="arki-story-check-icon">
                             <CheckIcon />
                           </span>
                           {chk}

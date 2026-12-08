@@ -596,9 +596,9 @@
     ),
     radial-gradient(
       circle at 50% 50%,
-      rgba(205, 240, 250, 0.12) 0 45%,
-      rgba(17, 149, 178, 0.32) 78%,
-      rgba(4, 52, 64, 0.55) 100%
+      rgba(170, 228, 244, 0.3) 0 45%,
+      rgba(17, 149, 178, 0.45) 78%,
+      rgba(4, 52, 64, 0.62) 100%
     );
   box-shadow:
     inset 0 -0.18em 0.3em rgba(255, 255, 255, 0.55),
@@ -622,7 +622,7 @@
   width: 0;
   left: calc(var(--photo-x) - var(--W) / 2 + var(--px) * var(--W));
   --y0: calc(50cqh - var(--W) / 3 + var(--py) * var(--W) / 1.5);
-  --y1: calc(100cqh + 64px);
+  --y1: var(--drip-end, calc(100cqh + 64px));
 }
 .arki-spill-drop {
   top: var(--y0);
@@ -858,14 +858,6 @@
   }
   .arki-hero-media {
     --photo-x: 50%;
-  }
-  /* on phones the drops fall to the bottom of the photo; no ripple over the text */
-  .arki-spill {
-    --y1: calc(100cqh - 6px);
-  }
-  .arki-spill-ring,
-  .arki-spill-splash {
-    display: none;
   }
   .arki-hero-fade {
     background: linear-gradient(0deg, #ffffff 0%, rgba(255, 255, 255, 0) 32%);
@@ -2011,7 +2003,7 @@
   }
 }
 
-/* People who ask for less motion: no pour, photo change, parallax, drift or rise — everything is simply
+/* People who ask for less motion: no drops, caption change, parallax, drift or rise — everything is simply
    there (the hero shows its first photo; the dots still work). */
 @media (prefers-reduced-motion: reduce) {
   .arki-root *,

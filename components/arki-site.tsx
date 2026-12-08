@@ -377,6 +377,24 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     };
   }, [page]);
 
+  /* ---- where the hero water lands: half-way down the whole page (at least just under the hero), measured
+     from the top of the hero and kept in --drip-end. Measured again whenever the page height changes
+     (services or content arriving, a resize). ---- */
+  useEffect(() => {
+    const hero = rootRef.current?.querySelector<HTMLElement>(".arki-hero");
+    if (!hero) return;
+    const measure = () => {
+      const top = hero.getBoundingClientRect().top + window.scrollY;
+      const half = document.documentElement.scrollHeight / 2 - top;
+      const end = Math.max(half, hero.offsetHeight + 64);
+      hero.style.setProperty("--drip-end", Math.round(end) + "px");
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(document.body);
+    return () => watch.disconnect();
+  }, [page]);
+
   /* ---- hero captions: the next one after 5.2 s. A timeout per caption (not an interval), so choosing a dot
      restarts the wait. Off on service pages and for people who ask for reduced motion. ---- */
   useEffect(() => {

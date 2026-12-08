@@ -377,7 +377,7 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
     };
   }, [page]);
 
-  /* ---- hero captions: the next one after 5.2 s. A timeout per photo (not an interval), so choosing a dot
+  /* ---- hero captions: the next one after 5.2 s. A timeout per caption (not an interval), so choosing a dot
      restarts the wait. Off on service pages and for people who ask for reduced motion. ---- */
   useEffect(() => {
     if (

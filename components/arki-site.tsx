@@ -222,6 +222,67 @@ const TapFlipIcon = () => (
     <path d="M17 2.1 21 6l-3.9 3.9M21 6H8a5 5 0 0 0 0 10h1" />
   </svg>
 );
+/* About cards: the three faces of the company. Photos are Arki work photos from public/. */
+const MissionIcon = ({ s = 26 }: { s?: number }) => (
+  <svg
+    width={s}
+    height={s}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+  >
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
+const VisionIcon = ({ s = 26 }: { s?: number }) => (
+  <svg
+    width={s}
+    height={s}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+  >
+    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+const ValuesIcon = ({ s = 26 }: { s?: number }) => (
+  <svg
+    width={s}
+    height={s}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+  >
+    <path d="M12 21C7 17 3 13.5 3 9.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 3.5c0 4-4 7.5-9 11.5z" />
+  </svg>
+);
+const ABOUT_CARDS = [
+  {
+    title: "Our Mission",
+    tone: "blue",
+    photo: "/arki-svc-quality.webp",
+    Mark: MissionIcon,
+  },
+  {
+    title: "Our Vision",
+    tone: "green",
+    photo: "/arki-svc-facility.webp",
+    Mark: VisionIcon,
+  },
+  {
+    title: "Our Values",
+    tone: "deep",
+    photo: "/arki-svc-consultancy.webp",
+    Mark: ValuesIcon,
+  },
+];
+
 const CheckIcon = ({ w = 13, sw = 3 }: { w?: number; sw?: number }) => (
   <svg
     width={w}
@@ -457,6 +518,20 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
 
   const flipCard = (i: number) =>
     setFlip((f) => f.map((v, idx) => (idx === i ? !v : v)));
+  // Tap / click: only on touch screens (mouse devices flip on hover, see arki-site.css).
+  const tapFlip = (i: number) => {
+    if (!window.matchMedia("(hover: hover)").matches) flipCard(i);
+  };
+  // Mouse light on the service cards: where the pointer is, in px inside the card.
+  const followPointer = (e: {
+    currentTarget: HTMLElement;
+    clientX: number;
+    clientY: number;
+  }) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", e.clientX - box.left + "px");
+    e.currentTarget.style.setProperty("--my", e.clientY - box.top + "px");
+  };
 
   const sendMsg = async () => {
     const data = {
@@ -879,6 +954,7 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                     key={i}
                     className="arki-svc-card reveal"
                     style={{ "--i": i } as CSSProperties}
+                    onPointerMove={followPointer}
                   >
                     <span className="arki-svc-card-bar" />
                     <div className="arki-svc-card-photo">
@@ -890,7 +966,11 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                     </span>
                     <h3 className="arki-svc-card-title">{svc.title}</h3>
                     <p className="arki-svc-card-text">{svc.subtitle}</p>
-                    <a className="arki-svc-card-more" onClick={() => go(i)}>
+                    <button
+                      type="button"
+                      className="arki-svc-card-more"
+                      onClick={() => go(i)}
+                    >
                       Learn more{" "}
                       <span className="arki-svc-card-more-icon">
                         <svg
@@ -904,7 +984,7 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
                           <path d="M5 12h14m-6-6 6 6-6 6" />
                         </svg>
                       </span>
-                    </a>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -912,219 +992,135 @@ export default function ArkiSite({ initial }: { initial?: SiteInitial }) {
           </section>
 
           {/* ---------------- ABOUT ---------------- */}
-          <section id="about" className="arki-section arki-about">
-            <div className="arki-container">
-              <h2 className="arki-h2 arki-about-h2 reveal">{about.heading}</h2>
-
-              <div className="arki-flip-grid">
-                {/* Mission */}
-                <div
-                  className={
-                    "arki-flip-card reveal" + (flip[0] ? " flipped" : "")
-                  }
-                  onClick={() => flipCard(0)}
-                >
-                  <div className="arki-flip-inner">
-                    <div
-                      className="arki-flip-front"
-                      style={{ borderTop: "4px solid #1195B2" }}
-                    >
-                      <span
-                        className="arki-flip-icon"
-                        style={{
-                          background: "rgba(17,149,178,0.1)",
-                          color: "#1195B2",
-                        }}
-                      >
-                        <svg
-                          width="34"
-                          height="34"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <circle cx="12" cy="12" r="9" />
-                          <circle cx="12" cy="12" r="4.5" />
-                          <circle cx="12" cy="12" r="1" fill="currentColor" />
-                        </svg>
-                      </span>
-                      <h3>Our Mission</h3>
-                      <span
-                        className="arki-flip-tap"
-                        style={{ color: "#1195B2" }}
-                      >
-                        <TapFlipIcon />
-                        Tap to flip
-                      </span>
-                    </div>
-                    <div
-                      className="arki-flip-back"
-                      style={{
-                        background: "linear-gradient(150deg, #0E7D96, #1195B2)",
-                      }}
-                    >
-                      <h3>Our Mission</h3>
-                      <p>{about.mission}</p>
-                    </div>
+          <section id="about" className="arki-about">
+            <div className="arki-about-lux">
+              <div className="arki-about-glow" aria-hidden="true" />
+              <div className="arki-container">
+                <div className="arki-about-lux-head reveal">
+                  <h2 className="arki-h2 arki-about-h2">{about.heading}</h2>
+                  <div className="arki-about-ornament" aria-hidden="true">
+                    <span />
                   </div>
                 </div>
 
-                {/* Vision */}
-                <div
-                  className={
-                    "arki-flip-card reveal d1" + (flip[1] ? " flipped" : "")
-                  }
-                  onClick={() => flipCard(1)}
-                >
-                  <div className="arki-flip-inner">
+                <div className="arki-flip-grid">
+                  {ABOUT_CARDS.map((card, i) => (
                     <div
-                      className="arki-flip-front"
-                      style={{ borderTop: "4px solid #56B947" }}
-                    >
-                      <span
-                        className="arki-flip-icon"
-                        style={{
-                          background: "rgba(86,185,71,0.12)",
-                          color: "#4FB33F",
-                        }}
-                      >
-                        <svg
-                          width="34"
-                          height="34"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      </span>
-                      <h3>Our Vision</h3>
-                      <span
-                        className="arki-flip-tap"
-                        style={{ color: "#4FB33F" }}
-                      >
-                        <TapFlipIcon />
-                        Tap to flip
-                      </span>
-                    </div>
-                    <div
-                      className="arki-flip-back"
-                      style={{
-                        background: "linear-gradient(150deg, #3E9A32, #56B947)",
+                      key={card.title}
+                      className={
+                        "arki-flip-card reveal tone-" +
+                        card.tone +
+                        (flip[i] ? " flipped" : "")
+                      }
+                      style={{ "--i": i } as CSSProperties}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={flip[i]}
+                      aria-label={card.title}
+                      onClick={() => tapFlip(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          flipCard(i);
+                        }
                       }}
                     >
-                      <h3>Our Vision</h3>
-                      <p style={{ color: "rgba(255,255,255,0.94)" }}>
-                        {about.vision}
-                      </p>
+                      <div className="arki-flip-inner">
+                        <div className="arki-flip-front">
+                          <img
+                            className="arki-flip-photo"
+                            src={card.photo}
+                            alt=""
+                            loading="lazy"
+                          />
+                          <span className="arki-flip-shade" />
+                          <span className="arki-flip-sheen" />
+                          <span className="arki-flip-num">0{i + 1}</span>
+                          <div className="arki-flip-front-body">
+                            <span className="arki-flip-icon">
+                              <card.Mark />
+                            </span>
+                            <h3>{card.title}</h3>
+                            <span className="arki-flip-tap">
+                              <TapFlipIcon />
+                              <span className="mouse">Hover to discover</span>
+                              <span className="touch">Tap to discover</span>
+                            </span>
+                          </div>
+                        </div>
+                        <div className="arki-flip-back">
+                          <span
+                            className="arki-flip-back-mark"
+                            aria-hidden="true"
+                          >
+                            <card.Mark s={190} />
+                          </span>
+                          <span className="arki-flip-back-num">0{i + 1}</span>
+                          <h3>{card.title}</h3>
+                          <span className="arki-flip-rule" />
+                          {i === 0 && <p>{about.mission}</p>}
+                          {i === 1 && <p>{about.vision}</p>}
+                          {i === 2 && (
+                            <ul>
+                              {about.values.map((v, k) => (
+                                <li key={k}>
+                                  <strong>{v.name}:</strong> {v.text}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-
-                {/* Values */}
-                <div
-                  className={
-                    "arki-flip-card reveal d2" + (flip[2] ? " flipped" : "")
-                  }
-                  onClick={() => flipCard(2)}
-                >
-                  <div className="arki-flip-inner">
-                    <div
-                      className="arki-flip-front"
-                      style={{ borderTop: "4px solid #0B3540" }}
-                    >
-                      <span
-                        className="arki-flip-icon"
-                        style={{
-                          background: "rgba(11,53,64,0.08)",
-                          color: "#0B3540",
-                        }}
-                      >
-                        <svg
-                          width="34"
-                          height="34"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path d="M12 21C7 17 3 13.5 3 9.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 3.5c0 4-4 7.5-9 11.5z" />
-                        </svg>
-                      </span>
-                      <h3>Our Values</h3>
-                      <span
-                        className="arki-flip-tap"
-                        style={{ color: "#0B3540" }}
-                      >
-                        <TapFlipIcon />
-                        Tap to flip
-                      </span>
-                    </div>
-                    <div
-                      className="arki-flip-back"
-                      style={{
-                        background: "linear-gradient(150deg, #0B3540, #14505F)",
-                        padding: "30px 28px",
-                        gap: "12px",
-                      }}
-                    >
-                      <h3>Our Values</h3>
-                      <ul>
-                        {about.values.map((v, i) => (
-                          <li key={i}>
-                            <strong>{v.name}:</strong> {v.text}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
+            </div>
 
-              <div className="arki-about-split">
-                <div className="arki-about-media reveal">
-                  <div className="arki-about-media-frame" />
-                  <div className="arki-about-media-img">
-                    <img src={mediaUrl(about.image)} alt="" />
+            <div className="arki-section">
+              <div className="arki-container">
+                <div className="arki-about-split">
+                  <div className="arki-about-media reveal">
+                    <div className="arki-about-media-frame" />
+                    <div className="arki-about-media-img">
+                      <img src={mediaUrl(about.image)} alt="" />
+                    </div>
                   </div>
-                </div>
-                <div className="reveal d1">
-                  <span className="arki-eyebrow" style={{ color: "#56B947" }}>
-                    {about.eyebrow}
-                  </span>
-                  <h2 className="arki-about-title">
-                    {about.title_before}{" "}
-                    <span style={{ color: "#1195B2" }}>
-                      {about.title_highlight}
-                    </span>{" "}
-                    {about.title_after}
-                  </h2>
-                  {about.paragraphs.map((text, i) => (
-                    <p
-                      key={i}
-                      className="arki-about-p"
-                      style={{
-                        margin:
-                          i === about.paragraphs.length - 1
-                            ? "0 0 28px"
-                            : "0 0 16px",
-                      }}
-                    >
-                      {text}
-                    </p>
-                  ))}
-                  <div className="arki-about-checks">
-                    {about.checks.map((chk, i) => (
-                      <span key={i} className="arki-about-check">
-                        <span className="arki-about-check-icon">
-                          <CheckIcon />
-                        </span>
-                        {chk}
-                      </span>
+                  <div className="reveal d1">
+                    <span className="arki-eyebrow" style={{ color: "#56B947" }}>
+                      {about.eyebrow}
+                    </span>
+                    <h2 className="arki-about-title">
+                      {about.title_before}{" "}
+                      <span style={{ color: "#1195B2" }}>
+                        {about.title_highlight}
+                      </span>{" "}
+                      {about.title_after}
+                    </h2>
+                    {about.paragraphs.map((text, i) => (
+                      <p
+                        key={i}
+                        className="arki-about-p"
+                        style={{
+                          margin:
+                            i === about.paragraphs.length - 1
+                              ? "0 0 28px"
+                              : "0 0 16px",
+                        }}
+                      >
+                        {text}
+                      </p>
                     ))}
+                    <div className="arki-about-checks">
+                      {about.checks.map((chk, i) => (
+                        <span key={i} className="arki-about-check">
+                          <span className="arki-about-check-icon">
+                            <CheckIcon />
+                          </span>
+                          {chk}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
